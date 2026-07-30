@@ -396,23 +396,16 @@ function Session() {
   const isPreview = phase === "preview";
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-black">
-      {/* The hero occupies the full screen and demonstrates the current move */}
-      <AnimatePresence mode="sync">
-        <motion.div key={index} className="absolute inset-0">
-          <motion.img
-            src={exercise.img}
-            alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
-            width={768}
-            height={1152}
-            initial={{ opacity: 0, scale: reduced ? 1 : 1.06 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0.25 : 0.9, ease: "easeInOut" }}
-            className="absolute inset-0 size-full object-contain object-bottom"
-          />
-        </motion.div>
-      </AnimatePresence>
+    <main ref={stageRef} className="relative min-h-dvh overflow-hidden bg-black">
+      {/* The hero fills the screen and physically performs the current movement */}
+      <HeroStage
+        clip={exercise.clip}
+        poster={exercise.img}
+        nextClip={exercises[index + 1]?.clip}
+        playing={isPreview ? true : playing}
+        reduced={reduced}
+        alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
+      />
 
       {/* Breathing "live demo" motion so the hero never feels like a static photo */}
       {!reduced && !isPreview && playing && (
