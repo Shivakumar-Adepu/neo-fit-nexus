@@ -76,20 +76,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      {
+        name: "viewport",
+        content: "width=device-width, initial-scale=1, viewport-fit=cover",
+      },
+      { title: "Flex — AI Fitness & Doorstep Trainers" },
+      {
+        name: "description",
+        content:
+          "Flex brings certified trainers to your doorstep and AI-guided workouts to your screen. Book in seconds, train anywhere.",
+      },
+      { name: "theme-color", content: "#070707" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: appCss,
+        href: "https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;700;800&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -119,8 +126,16 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <div className="relative flex min-h-dvh justify-center bg-[#070707]">
+        <div className="relative w-full max-w-md overflow-hidden bg-background shadow-[0_0_120px_-20px_rgba(217,4,41,0.35)]">
+          <div className="pointer-events-none absolute -top-32 -right-24 size-72 rounded-full bg-primary/20 blur-3xl" />
+          <div className="pointer-events-none absolute top-1/3 -left-28 size-64 rounded-full bg-crimson/10 blur-3xl" />
+          {/* Required: nested routes render here. */}
+          <Outlet />
+        </div>
+      </div>
+      <Toaster position="top-center" richColors theme="dark" />
     </QueryClientProvider>
   );
 }
+
