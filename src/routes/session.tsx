@@ -87,9 +87,24 @@ function Session() {
     null,
   );
   const spokenScript = useRef("");
+  const stageRef = useRef<HTMLElement | null>(null);
 
   const exercises = workout.exercises;
   const exercise = exercises[index];
+
+  const toggleFullscreen = useCallback(() => {
+    haptic(HAPTIC.tap);
+    const el = stageRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void el.requestFullscreen?.().catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
 
   useEffect(() => {
     const raw = window.sessionStorage.getItem("flex.mission");
