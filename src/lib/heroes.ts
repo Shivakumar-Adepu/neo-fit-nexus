@@ -184,8 +184,12 @@ export type HeroExercise = {
   cue: string;
   pose: string;
   seconds: number;
-  /** Unique full-body render of the hero demonstrating this exact movement. */
+  /** Poster/still frame — also the fallback if video cannot play. */
   img: string;
+  /** Seamless 5s looping video of the hero performing this exact movement. */
+  clip: string;
+  /** Clip repeats until the exercise timer ends. */
+  loop: boolean;
   /** Short coaching lines spoken in sequence while the movement is demonstrated. */
   script: string[];
 };
