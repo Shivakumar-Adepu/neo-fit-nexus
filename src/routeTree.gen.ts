@@ -19,6 +19,8 @@ import { Route as OnlineRouteImport } from './routes/online'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SessionRouteImport } from './routes/session'
+import { Route as ApiPublicHeroesIndexRouteImport } from './routes/api/public/heroes/index'
+import { Route as ApiPublicHeroesSplatRouteImport } from './routes/api/public/heroes/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +72,16 @@ const SessionRoute = SessionRouteImport.update({
   path: '/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHeroesIndexRoute = ApiPublicHeroesIndexRouteImport.update({
+  id: '/api/public/heroes/',
+  path: '/api/public/heroes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHeroesSplatRoute = ApiPublicHeroesSplatRouteImport.update({
+  id: '/api/public/heroes/$',
+  path: '/api/public/heroes/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -82,6 +94,8 @@ export interface FileRoutesByFullPath {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
+  '/api/public/heroes/': typeof ApiPublicHeroesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -94,6 +108,8 @@ export interface FileRoutesByTo {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
+  '/api/public/heroes': typeof ApiPublicHeroesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,6 +123,8 @@ export interface FileRoutesById {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
+  '/api/public/heroes/': typeof ApiPublicHeroesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,6 +139,8 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/api/public/heroes/$'
+    | '/api/public/heroes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -133,6 +153,8 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/api/public/heroes/$'
+    | '/api/public/heroes'
   id:
     | '__root__'
     | '/'
@@ -145,6 +167,8 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/api/public/heroes/$'
+    | '/api/public/heroes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -158,6 +182,8 @@ export interface RootRouteChildren {
   PaymentRoute: typeof PaymentRoute
   ProfileRoute: typeof ProfileRoute
   SessionRoute: typeof SessionRoute
+  ApiPublicHeroesSplatRoute: typeof ApiPublicHeroesSplatRoute
+  ApiPublicHeroesIndexRoute: typeof ApiPublicHeroesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -232,6 +258,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/heroes/': {
+      id: '/api/public/heroes/'
+      path: '/api/public/heroes'
+      fullPath: '/api/public/heroes/'
+      preLoaderRoute: typeof ApiPublicHeroesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/heroes/$': {
+      id: '/api/public/heroes/$'
+      path: '/api/public/heroes/$'
+      fullPath: '/api/public/heroes/$'
+      preLoaderRoute: typeof ApiPublicHeroesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -246,6 +286,8 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentRoute: PaymentRoute,
   ProfileRoute: ProfileRoute,
   SessionRoute: SessionRoute,
+  ApiPublicHeroesSplatRoute: ApiPublicHeroesSplatRoute,
+  ApiPublicHeroesIndexRoute: ApiPublicHeroesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

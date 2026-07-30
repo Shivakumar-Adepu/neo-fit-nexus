@@ -6,6 +6,8 @@ import {
   Award,
   Flame,
   Heart,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   Sparkles,
@@ -17,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
+import { HeroStage } from "@/components/flex/hero-stage";
 import {
   BADGES,
   HERO_MAP,
@@ -78,14 +81,30 @@ function Session() {
   const [countdown, setCountdown] = useState(PREVIEW_SECONDS);
   const [playing, setPlaying] = useState(true);
   const [voice, setVoice] = useState(true);
+  const [fullscreen, setFullscreen] = useState(false);
   const [scriptLine, setScriptLine] = useState(0);
   const [result, setResult] = useState<{ progress: HeroProgress; newBadges: string[]; xp: number; kcal: number } | null>(
     null,
   );
   const spokenScript = useRef("");
+  const stageRef = useRef<HTMLElement | null>(null);
 
   const exercises = workout.exercises;
   const exercise = exercises[index];
+
+  const toggleFullscreen = useCallback(() => {
+    haptic(HAPTIC.tap);
+    const el = stageRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void el.requestFullscreen?.().catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
 
   useEffect(() => {
     const raw = window.sessionStorage.getItem("flex.mission");
@@ -377,23 +396,16 @@ function Session() {
   const isPreview = phase === "preview";
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-black">
-      {/* The hero occupies the full screen and demonstrates the current move */}
-      <AnimatePresence mode="sync">
-        <motion.div key={index} className="absolute inset-0">
-          <motion.img
-            src={exercise.img}
-            alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
-            width={768}
-            height={1152}
-            initial={{ opacity: 0, scale: reduced ? 1 : 1.06 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0.25 : 0.9, ease: "easeInOut" }}
-            className="absolute inset-0 size-full object-contain object-bottom"
-          />
-        </motion.div>
-      </AnimatePresence>
+    <main ref={stageRef} className="relative min-h-dvh overflow-hidden bg-black">
+      {/* The hero fills the screen and physically performs the current movement */}
+      <HeroStage
+        clip={exercise.clip}
+        poster={exercise.img}
+        nextClip={exercises[index + 1]?.clip}
+        playing={isPreview ? true : playing}
+        reduced={reduced}
+        alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
+      />
 
       {/* Breathing "live demo" motion so the hero never feels like a static photo */}
       {!reduced && !isPreview && playing && (
@@ -473,6 +485,13 @@ function Session() {
             }}
           >
             <Accessibility className="size-5" />
+          </IconBtn>
+          <IconBtn
+            label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+            active={fullscreen}
+            onClick={toggleFullscreen}
+          >
+            {fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
           </IconBtn>
           <IconBtn label="End mission" onClick={finish}>
             <X className="size-5" />
