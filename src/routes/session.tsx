@@ -486,6 +486,13 @@ function Session() {
           >
             <Accessibility className="size-5" />
           </IconBtn>
+          <IconBtn
+            label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+            active={fullscreen}
+            onClick={toggleFullscreen}
+          >
+            {fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
+          </IconBtn>
           <IconBtn label="End mission" onClick={finish}>
             <X className="size-5" />
           </IconBtn>
