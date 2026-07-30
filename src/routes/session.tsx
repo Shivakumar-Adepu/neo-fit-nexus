@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Accessibility,
   Award,
@@ -33,6 +33,7 @@ import { completeMission, getHeroProgress, type HeroProgress } from "@/lib/flex-
 import { HAPTIC, haptic } from "@/lib/haptics";
 import { useReducedMotionPref } from "@/hooks/use-reduced-motion-pref";
 import { cn } from "@/lib/utils";
+import { crossedAnchor, cuePlan } from "@/lib/voice-sync";
 
 export const Route = createFileRoute("/session")({
   head: () => ({
