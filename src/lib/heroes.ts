@@ -176,6 +176,17 @@ export const HEROES: Hero[] = [
 
 export const HERO_MAP = Object.fromEntries(HEROES.map((h) => [h.id, h])) as Record<string, Hero>;
 
+export type HeroExercise = {
+  name: string;
+  cue: string;
+  pose: string;
+  seconds: number;
+  /** Unique full-body render of the hero demonstrating this exact movement. */
+  img: string;
+  /** Short coaching lines spoken in sequence while the movement is demonstrated. */
+  script: string[];
+};
+
 export type HeroWorkout = {
   id: string;
   name: string;
@@ -183,62 +194,63 @@ export type HeroWorkout = {
   intensity: "Low" | "Medium" | "High" | "Extreme";
   burn: number;
   brief: string;
-  exercises: { name: string; cue: string; pose: string; seconds: number }[];
+  exercises: HeroExercise[];
 };
 
-const HIIT_SET = [
-  { name: "Ignition Warm-Up", cue: "Roll shoulders, open the chest", pose: "arms overhead, flames trailing", seconds: 30 },
-  { name: "Jumping Jacks", cue: "Explode wide, land soft", pose: "mid-air star jump", seconds: 40 },
-  { name: "Mountain Climbers", cue: "Hips low, knees fast", pose: "sprinting plank", seconds: 40 },
-  { name: "Burpee Blast", cue: "Chest to floor, jump tall", pose: "launching upward", seconds: 45 },
-  { name: "High Knees", cue: "Drive the knees, pump the arms", pose: "sprint in place", seconds: 40 },
-  { name: "Cool Burn Down", cue: "Long exhale, drop the heat", pose: "kneeling, flames fading", seconds: 35 },
+const HIIT_SET: HeroExercise[] = [
+  { name: "Ignition Warm-Up", cue: "Roll shoulders, open the chest", pose: "arms overhead, flames trailing", seconds: 30, img: POSE.blazeWarmup, script: ["Copy me. Arms all the way overhead.", "Open the chest. Breathe in.", "Loosen those shoulders.", "Good. Heat is building."] },
+  { name: "Jumping Jacks", cue: "Explode wide, land soft", pose: "mid-air star jump", seconds: 40, img: POSE.blazeJacks, script: ["Watch my arms — all the way up.", "Land soft on the balls of your feet.", "Keep the rhythm with me.", "Excellent. Ten more."] },
+  { name: "Mountain Climbers", cue: "Hips low, knees fast", pose: "sprinting plank", seconds: 40, img: POSE.blazeClimbers, script: ["Hands under the shoulders like mine.", "Hips low. Drive that knee in.", "Faster. Stay flat.", "Great work. Keep going."] },
+  { name: "Burpee Blast", cue: "Chest to floor, jump tall", pose: "launching upward", seconds: 45, img: POSE.blazeBurpee, script: ["Down to the floor with me.", "Chest low, then explode up.", "Reach for the sky on every jump.", "Three more. Don't stop."] },
+  { name: "High Knees", cue: "Drive the knees, pump the arms", pose: "sprint in place", seconds: 40, img: POSE.blazeKnees, script: ["Knees to waist height — like this.", "Pump the arms. Stay tall.", "Light feet, fast feet.", "Beautiful. Hold the pace."] },
+  { name: "Cool Burn Down", cue: "Long exhale, drop the heat", pose: "kneeling, flames fading", seconds: 35, img: POSE.blazeCool, script: ["Down to one knee with me.", "Long exhale. Let the heat drop.", "Shoulders soft. Jaw loose.", "Outstanding work today."] },
 ];
 
-const STRENGTH_SET = [
-  { name: "Iron Warm-Up", cue: "Wake the shoulders and hips", pose: "rotating armored torso", seconds: 30 },
-  { name: "Push-Up Ladder", cue: "Elbows 45°, ribs locked", pose: "bottom of a push-up", seconds: 45 },
-  { name: "Bodyweight Squats", cue: "Chest tall, knees track toes", pose: "deep squat hold", seconds: 45 },
-  { name: "Reverse Lunges", cue: "Slow down, drive the heel", pose: "deep lunge, fist clenched", seconds: 45 },
-  { name: "Plank Hold", cue: "Squeeze glutes, breathe steady", pose: "rigid plank, core glowing", seconds: 45 },
-  { name: "Steel Cooldown", cue: "Shake it out, breathe deep", pose: "standing, armor cooling", seconds: 30 },
+const STRENGTH_SET: HeroExercise[] = [
+  { name: "Iron Warm-Up", cue: "Wake the shoulders and hips", pose: "rotating armored torso", seconds: 30, img: POSE.titanWarmup, script: ["Stand tall. Feet under the hips.", "Circle the arms like mine.", "Rotate through the torso.", "Steel is warming."] },
+  { name: "Push-Up Ladder", cue: "Elbows 45°, ribs locked", pose: "bottom of a push-up", seconds: 45, img: POSE.titanPushup, script: ["Hands under the chest, like this.", "Lower yourself slowly.", "Elbows at forty-five. Ribs locked.", "Press. Excellent."] },
+  { name: "Bodyweight Squats", cue: "Chest tall, knees track toes", pose: "deep squat hold", seconds: 45, img: POSE.titanSquat, script: ["Feet shoulder width. Watch my knees.", "Sit back and down. Chest tall.", "Drive through the heels.", "Strong. Keep the spine long."] },
+  { name: "Reverse Lunges", cue: "Slow down, drive the heel", pose: "deep lunge, fist clenched", seconds: 45, img: POSE.titanLunge, script: ["Step back — control the descent.", "Back knee toward the floor.", "Torso upright like mine.", "Switch sides. Good."] },
+  { name: "Plank Hold", cue: "Squeeze glutes, breathe steady", pose: "rigid plank, core glowing", seconds: 45, img: POSE.titanPlank, script: ["Forearms down. Body in one line.", "Squeeze the glutes. Brace the core.", "Keep your back straight.", "Breathe. Hold with me."] },
+  { name: "Steel Cooldown", cue: "Shake it out, breathe deep", pose: "standing, armor cooling", seconds: 30, img: POSE.titanCool, script: ["Shake out the arms.", "Deep breath in. Slow breath out.", "Roll the shoulders back.", "Discipline delivered."] },
 ];
 
-const AGILITY_SET = [
-  { name: "Phantom Warm-Up", cue: "Bounce on the balls of your feet", pose: "crouched, ready", seconds: 30 },
-  { name: "Lateral Skaters", cue: "Push wide, land quiet", pose: "mid lateral leap", seconds: 40 },
-  { name: "Fast Feet Shuffle", cue: "Stay low, stay silent", pose: "blurred footwork", seconds: 35 },
-  { name: "Plank Shoulder Taps", cue: "Hips still, tap light", pose: "plank, one hand raised", seconds: 40 },
-  { name: "Sprawl Drops", cue: "Down fast, up faster", pose: "sprawling to the floor", seconds: 40 },
-  { name: "Shadow Stretch", cue: "Unwind the spine", pose: "seated fold, smoke settling", seconds: 35 },
+const AGILITY_SET: HeroExercise[] = [
+  { name: "Phantom Warm-Up", cue: "Bounce on the balls of your feet", pose: "crouched, ready", seconds: 30, img: POSE.shadowWarmup, script: ["Light bounce. Stay on the toes.", "Knees soft like mine.", "Hands ready in front.", "Good. Stay quiet."] },
+  { name: "Lateral Skaters", cue: "Push wide, land quiet", pose: "mid lateral leap", seconds: 40, img: POSE.shadowSkater, script: ["Push wide to the side.", "Land soft — no sound.", "Swing the arms across.", "Smooth. Keep flowing."] },
+  { name: "Fast Feet Shuffle", cue: "Stay low, stay silent", pose: "blurred footwork", seconds: 35, img: POSE.shadowFeet, script: ["Drop your hips. Stay low.", "Feet fast. Chest up.", "Hands guarding like mine.", "Sharp. Hold it."] },
+  { name: "Plank Shoulder Taps", cue: "Hips still, tap light", pose: "plank, one hand raised", seconds: 40, img: POSE.shadowTap, script: ["High plank. Feet a little wider.", "Tap the opposite shoulder.", "Do not let the hips rock.", "Precise. Keep going."] },
+  { name: "Sprawl Drops", cue: "Down fast, up faster", pose: "sprawling to the floor", seconds: 40, img: POSE.shadowSprawl, script: ["Hands down, legs back — fast.", "Snap them in and stand.", "Explode up with me.", "Faster. Cleaner. Again."] },
+  { name: "Shadow Stretch", cue: "Unwind the spine", pose: "seated fold, smoke settling", seconds: 35, img: POSE.shadowStretch, script: ["Sit down. Legs long.", "Fold forward slowly.", "Let the neck go heavy.", "Breathe. Well executed."] },
 ];
 
-const FLOW_SET = [
-  { name: "Seated Breath", cue: "Four in, six out", pose: "lotus float, mandala glowing", seconds: 40 },
-  { name: "Cat / Cow Flow", cue: "Move with the breath", pose: "arched on all fours", seconds: 40 },
-  { name: "Warrior Pose", cue: "Front knee stacked, gaze forward", pose: "warrior II, robes flowing", seconds: 45 },
-  { name: "Downward Dog", cue: "Long spine, heels heavy", pose: "downward dog, aura trailing", seconds: 40 },
-  { name: "Deep Forward Fold", cue: "Release the neck", pose: "standing fold", seconds: 40 },
-  { name: "Savasana Reset", cue: "Nothing to do. Just be.", pose: "floating, eyes closed", seconds: 45 },
+const FLOW_SET: HeroExercise[] = [
+  { name: "Seated Breath", cue: "Four in, six out", pose: "lotus float, mandala glowing", seconds: 40, img: POSE.ariaBreath, script: ["Sit tall, legs crossed like mine.", "Breathe in for four.", "Now breathe out for six.", "Beautiful. Settle here."] },
+  { name: "Cat / Cow Flow", cue: "Move with the breath", pose: "arched on all fours", seconds: 40, img: POSE.ariaCatCow, script: ["Onto all fours with me.", "Inhale, arch and open the chest.", "Exhale, round the spine.", "Move with the breath."] },
+  { name: "Warrior Pose", cue: "Front knee stacked, gaze forward", pose: "warrior II, robes flowing", seconds: 45, img: POSE.ariaWarrior, script: ["Wide stance. Arms out like mine.", "Bend the front knee over the ankle.", "Keep your back straight. Gaze forward.", "Strong and steady. Hold."] },
+  { name: "Downward Dog", cue: "Long spine, heels heavy", pose: "downward dog, aura trailing", seconds: 40, img: POSE.ariaDog, script: ["Hips up and back.", "Long spine — press the floor away.", "Let the heels sink.", "Excellent. Keep breathing."] },
+  { name: "Deep Forward Fold", cue: "Release the neck", pose: "standing fold", seconds: 40, img: POSE.ariaFold, script: ["Stand and fold over the legs.", "Soft knees. Heavy head.", "Release the neck completely.", "Lovely. One more breath."] },
+  { name: "Savasana Reset", cue: "Nothing to do. Just be.", pose: "floating, eyes closed", seconds: 45, img: POSE.ariaSavasana, script: ["Lie down. Palms facing up.", "Close the eyes.", "Nothing to do. Just be.", "Thank you for practising with me."] },
 ];
 
-const ENDURANCE_SET = [
-  { name: "Guardian Warm-Up", cue: "Circle the arms, open the hips", pose: "shield raised", seconds: 30 },
-  { name: "Squat Pulses", cue: "Stay low, keep tension", pose: "half-squat hold", seconds: 45 },
-  { name: "Glute Bridges", cue: "Drive through the heels", pose: "bridge, core lit", seconds: 45 },
-  { name: "Step-Through Lunges", cue: "Controlled, no wobble", pose: "mid step-through", seconds: 45 },
-  { name: "Wall Sit Hold", cue: "Thighs parallel, breathe", pose: "wall sit, shield planted", seconds: 45 },
-  { name: "Guardian Cooldown", cue: "Slow the heart rate", pose: "kneeling, shield down", seconds: 30 },
+const ENDURANCE_SET: HeroExercise[] = [
+  { name: "Guardian Warm-Up", cue: "Circle the arms, open the hips", pose: "shield raised", seconds: 30, img: POSE.novaWarmup, script: ["Feet apart. Arms wide like mine.", "Big slow circles.", "Open through the hips.", "Systems warm. Let's move."] },
+  { name: "Squat Pulses", cue: "Stay low, keep tension", pose: "half-squat hold", seconds: 45, img: POSE.novaPulse, script: ["Drop into a half squat with me.", "Small pulses. Stay low.", "Hands at the chest. Chest proud.", "Keep the tension. Excellent."] },
+  { name: "Glute Bridges", cue: "Drive through the heels", pose: "bridge, core lit", seconds: 45, img: POSE.novaBridge, script: ["On your back. Feet planted.", "Drive the hips up like mine.", "Squeeze at the top. Two seconds.", "Lower slowly. Again."] },
+  { name: "Step-Through Lunges", cue: "Controlled, no wobble", pose: "mid step-through", seconds: 45, img: POSE.novaLunge, script: ["Step forward, knee at ninety.", "Torso upright. No wobble.", "Push back through the front heel.", "Controlled. Perfect."] },
+  { name: "Wall Sit Hold", cue: "Thighs parallel, breathe", pose: "wall sit, shield planted", seconds: 45, img: POSE.novaWall, script: ["Back flat to the wall.", "Slide down — thighs parallel.", "Keep breathing. Do not hold your breath.", "Fifteen seconds. Stay with me."] },
+  { name: "Guardian Cooldown", cue: "Slow the heart rate", pose: "kneeling, shield down", seconds: 30, img: POSE.novaCool, script: ["Kneel down with me.", "Slow the breathing.", "Roll the shoulders back.", "Endurance earned."] },
 ];
 
-const RHYTHM_SET = [
-  { name: "Beat Warm-Up", cue: "Bounce, roll, loosen up", pose: "arms up, sparks flying", seconds: 30 },
-  { name: "Step Touch Combo", cue: "Find the beat", pose: "side step, wings flared", seconds: 40 },
-  { name: "Grapevine Groove", cue: "Cross, step, hips loose", pose: "spinning grapevine", seconds: 40 },
-  { name: "Jumping Jack Pulse", cue: "Big arms, big energy", pose: "airborne star jump", seconds: 40 },
-  { name: "Hip Sway Drop", cue: "Sink into the rhythm", pose: "low body roll", seconds: 40 },
-  { name: "Storm Cooldown", cue: "Sway it out, breathe", pose: "wings folding, calm", seconds: 35 },
+const RHYTHM_SET: HeroExercise[] = [
+  { name: "Beat Warm-Up", cue: "Bounce, roll, loosen up", pose: "arms up, sparks flying", seconds: 30, img: POSE.stormWarmup, script: ["Bounce with the beat.", "Arms up. Loosen those shoulders.", "Feel the current.", "Yes! Now we ride."] },
+  { name: "Step Touch Combo", cue: "Find the beat", pose: "side step, wings flared", seconds: 40, img: POSE.stormStep, script: ["Step right, touch. Step left, touch.", "Arms out wide like mine.", "Find the beat with me.", "That's it. Bigger."] },
+  { name: "Grapevine Groove", cue: "Cross, step, hips loose", pose: "spinning grapevine", seconds: 40, img: POSE.stormGrape, script: ["Cross behind, step, together.", "Let the hips move.", "Follow my feet.", "Gorgeous. Keep it going."] },
+  { name: "Jumping Jack Pulse", cue: "Big arms, big energy", pose: "airborne star jump", seconds: 40, img: POSE.stormJack, script: ["Jump wide. Arms overhead.", "Big energy — give me everything.", "Land light and go again.", "Electric! Three more."] },
+  { name: "Hip Sway Drop", cue: "Sink into the rhythm", pose: "low body roll", seconds: 40, img: POSE.stormSway, script: ["Sink down. Bend the knees.", "Sway the hips side to side.", "Roll it through the body.", "So good. Own it."] },
+  { name: "Storm Cooldown", cue: "Sway it out, breathe", pose: "wings folding, calm", seconds: 35, img: POSE.stormCool, script: ["Sway it out. Slow it down.", "Cross the arms and breathe.", "Let the current settle.", "Beautiful work, Hero."] },
 ];
+
 
 function w(
   id: string,
