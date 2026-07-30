@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as DoorstepRouteImport } from './routes/doorstep'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as MatchingRouteImport } from './routes/matching'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
 
 const IndexRoute = IndexRouteImport.update({
@@ -36,9 +38,19 @@ const HomeRoute = HomeRouteImport.update({
   path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MatchingRoute = MatchingRouteImport.update({
+  id: '/matching',
+  path: '/matching',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentRoute = PaymentRouteImport.update({
+  id: '/payment',
+  path: '/payment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -52,7 +64,9 @@ export interface FileRoutesByFullPath {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
+  '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
 }
 export interface FileRoutesByTo {
@@ -60,7 +74,9 @@ export interface FileRoutesByTo {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
+  '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
 }
 export interface FileRoutesById {
@@ -69,22 +85,41 @@ export interface FileRoutesById {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
+  '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/bookings' | '/doorstep' | '/home' | '/onboarding' | '/profile'
+    | '/'
+    | '/bookings'
+    | '/doorstep'
+    | '/home'
+    | '/matching'
+    | '/onboarding'
+    | '/payment'
+    | '/profile'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/bookings' | '/doorstep' | '/home' | '/onboarding' | '/profile'
+  to:
+    | '/'
+    | '/bookings'
+    | '/doorstep'
+    | '/home'
+    | '/matching'
+    | '/onboarding'
+    | '/payment'
+    | '/profile'
   id:
     | '__root__'
     | '/'
     | '/bookings'
     | '/doorstep'
     | '/home'
+    | '/matching'
     | '/onboarding'
+    | '/payment'
     | '/profile'
   fileRoutesById: FileRoutesById
 }
@@ -93,7 +128,9 @@ export interface RootRouteChildren {
   BookingsRoute: typeof BookingsRoute
   DoorstepRoute: typeof DoorstepRoute
   HomeRoute: typeof HomeRoute
+  MatchingRoute: typeof MatchingRoute
   OnboardingRoute: typeof OnboardingRoute
+  PaymentRoute: typeof PaymentRoute
   ProfileRoute: typeof ProfileRoute
 }
 
@@ -127,11 +164,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/matching': {
+      id: '/matching'
+      path: '/matching'
+      fullPath: '/matching'
+      preLoaderRoute: typeof MatchingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding': {
       id: '/onboarding'
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payment': {
+      id: '/payment'
+      path: '/payment'
+      fullPath: '/payment'
+      preLoaderRoute: typeof PaymentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -149,7 +200,9 @@ const rootRouteChildren: RootRouteChildren = {
   BookingsRoute: BookingsRoute,
   DoorstepRoute: DoorstepRoute,
   HomeRoute: HomeRoute,
+  MatchingRoute: MatchingRoute,
   OnboardingRoute: OnboardingRoute,
+  PaymentRoute: PaymentRoute,
   ProfileRoute: ProfileRoute,
 }
 export const routeTree = rootRouteImport
