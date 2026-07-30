@@ -4,6 +4,8 @@ import shadow from "@/assets/hero-shadow.jpg";
 import nova from "@/assets/hero-nova.jpg";
 import aria from "@/assets/hero-aria.jpg";
 import storm from "@/assets/hero-storm.jpg";
+import { POSE } from "@/lib/poses";
+
 
 export type Hero = {
   id: string;
