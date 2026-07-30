@@ -194,18 +194,49 @@ function Session() {
     goTo(index + 1);
   }, [elapsed, exercise.seconds, exercises.length, finish, goTo, index, phase]);
 
-  // Synchronised coaching script — spoken while the pose is demonstrated
+  /* ------------------- VOICE ↔ ANIMATION SYNCHRONISATION -------------------- */
+  // Each coaching line is pinned to a movement phase of the looping
+  // demonstration (setup, lowering, peak, drive). A line waits for its slot in
+  // the exercise, then speaks the instant the hero hits that exact phase.
+  const plan = useMemo(
+    () => cuePlan(exercise.name, exercise.script.length, exercise.seconds),
+    [exercise],
+  );
+
   useEffect(() => {
-    if (phase !== "live") return;
-    const slot = Math.max(1, Math.floor(exercise.seconds / exercise.script.length));
-    const i = Math.min(exercise.script.length - 1, Math.floor(elapsed / slot));
-    setScriptLine(i);
-    const key = `${index}:${i}`;
-    if (spokenScript.current !== key) {
-      spokenScript.current = key;
+    elapsedRef.current = elapsed;
+  }, [elapsed]);
+
+  useEffect(() => {
+    cueRef.current = 0;
+    prevPhaseRef.current = 0;
+    setScriptLine(0);
+  }, [index, phase]);
+
+  const handleLoopPhase = useCallback(
+    (p: number, live: boolean) => {
+      const prev = prevPhaseRef.current;
+      prevPhaseRef.current = p;
+      if (phase !== "live") return;
+
+      const i = cueRef.current;
+      if (i >= plan.length) return;
+
+      const cue = plan[i];
+      if (elapsedRef.current < cue.after) return;
+      // Without a decodable clip the phase is simulated, so cues still land on
+      // the same rhythm instead of going silent.
+      if (!crossedAnchor(prev, p, cue.anchor)) return;
+
+      cueRef.current = i + 1;
+      spokenScript.current = `${index}:${i}`;
+      setScriptLine(i);
       speak(exercise.script[i], voice);
-    }
-  }, [elapsed, exercise, index, phase, voice]);
+      if (live) haptic(HAPTIC.tick);
+    },
+    [exercise, index, phase, plan, voice],
+  );
+
 
   /* ---------------------------------- INTRO --------------------------------- */
   if (phase === "intro") {
