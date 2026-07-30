@@ -209,6 +209,32 @@ function Online() {
 
                 <div>
                   <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-muted-foreground uppercase">
+                    {hero.name} demonstrates every move
+                  </p>
+                  <div className="flex gap-2 overflow-x-auto pb-2">
+                    {workout?.exercises.map((ex) => (
+                      <figure key={ex.name} className="w-28 shrink-0">
+                        <div className="overflow-hidden rounded-2xl neon-border">
+                          <img
+                            src={ex.img}
+                            alt={`${hero.name} performing ${ex.name}`}
+                            loading="lazy"
+                            width={768}
+                            height={1152}
+                            className="h-36 w-full object-cover object-center"
+                          />
+                        </div>
+                        <figcaption className="mt-1 text-[10px] leading-tight text-muted-foreground">
+                          {ex.name}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+
+
+                <div>
+                  <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-muted-foreground uppercase">
                     Swap hero
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-2">
