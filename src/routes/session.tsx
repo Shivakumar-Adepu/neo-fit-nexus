@@ -6,6 +6,8 @@ import {
   Award,
   Flame,
   Heart,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   Sparkles,
@@ -17,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
+import { HeroStage } from "@/components/flex/hero-stage";
 import {
   BADGES,
   HERO_MAP,
