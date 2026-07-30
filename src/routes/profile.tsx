@@ -13,7 +13,8 @@ import {
   Skeleton,
   Title,
 } from "@/components/flex/ui";
-import { resetApp, trialDaysLeft, useFlex } from "@/lib/flex-store";
+import { resetApp, trialDaysLeft, useFlex, useHeroProgress } from "@/lib/flex-store";
+import { BADGES, rankFor } from "@/lib/heroes";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,6 +46,8 @@ function Profile() {
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
   const days = trialDaysLeft(user?.joinedAt);
+  const { progress } = useHeroProgress();
+  const rank = rankFor(progress.xp);
 
   return (
     <>
@@ -90,10 +93,57 @@ function Profile() {
           </GlassCard>
         )}
 
+        <GlassCard className="mt-5">
+          <div className="mb-3 flex items-end justify-between">
+            <div>
+              <p className="text-[10px] font-bold tracking-[0.25em] text-crimson uppercase">
+                Hero rank
+              </p>
+              <h3 className="font-display text-2xl uppercase">{rank.current}</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {progress.xp} XP{rank.next ? ` · ${rank.toNext} to ${rank.next}` : ""}
+            </p>
+          </div>
+          <ProgressBar value={rank.progress} />
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            {[
+              ["Missions", String(progress.missions)],
+              ["Streak", `${progress.streak}d`],
+              ["Kcal", String(progress.kcal)],
+            ].map(([l, v]) => (
+              <div key={l} className="rounded-2xl bg-white/6 py-2">
+                <p className="font-display text-lg leading-none">{v}</p>
+                <p className="mt-1 text-[10px] tracking-widest text-muted-foreground uppercase">
+                  {l}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {BADGES.map((b) => {
+              const owned = progress.badges.includes(b.id);
+              return (
+                <span
+                  key={b.id}
+                  title={b.hint}
+                  className={
+                    owned
+                      ? "rounded-full bg-primary/20 px-3 py-1 text-[11px] font-bold tracking-wide text-crimson uppercase"
+                      : "rounded-full bg-white/6 px-3 py-1 text-[11px] font-bold tracking-wide text-muted-foreground/60 uppercase"
+                  }
+                >
+                  {b.name}
+                </span>
+              );
+            })}
+          </div>
+        </GlassCard>
+
         <div className="mt-5 space-y-3">
           <InfoRow
             icon={<Sparkles className="size-4" />}
-            title="AI Coaching"
+            title="AI Superhero Coaching"
             value="Unlimited"
           />
           <InfoRow

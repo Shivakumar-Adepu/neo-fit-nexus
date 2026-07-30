@@ -5,7 +5,8 @@ import doorstepImg from "@/assets/doorstep.jpg";
 import aiImg from "@/assets/ai-training.jpg";
 import { BottomNav } from "@/components/flex/bottom-nav";
 import { GlassCard, Screen, Skeleton } from "@/components/flex/ui";
-import { useFlex } from "@/lib/flex-store";
+import { useFlex, useHeroProgress } from "@/lib/flex-store";
+import { rankFor } from "@/lib/heroes";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -14,12 +15,12 @@ export const Route = createFileRoute("/home")({
       {
         name: "description",
         content:
-          "Choose doorstep training with a certified coach or an AI-guided session with your favourite Flex avatar.",
+          "Choose doorstep training with a certified human coach or Hero Mode — cinematic AI superhero workouts.",
       },
       { property: "og:title", content: "Home — Flex Fitness" },
       {
         property: "og:description",
-        content: "Doorstep trainers or AI workouts — start your session in seconds.",
+        content: "Doorstep trainers or AI superhero missions — start your session in seconds.",
       },
     ],
   }),
@@ -28,6 +29,8 @@ export const Route = createFileRoute("/home")({
 
 function HomeScreen() {
   const { hydrated, user, bookings } = useFlex();
+  const { progress } = useHeroProgress();
+  const rank = rankFor(progress.xp);
   const firstName = user?.name?.split(" ")[0] ?? "Athlete";
 
   return (
@@ -61,13 +64,21 @@ function HomeScreen() {
         </div>
 
         <div className="mb-7 grid grid-cols-3 gap-3">
-          <StatCard icon={<Flame className="size-4" />} label="Streak" value="4 days" />
+          <StatCard
+            icon={<Flame className="size-4" />}
+            label="Streak"
+            value={hydrated ? `${progress.streak}d` : "—"}
+          />
           <StatCard
             icon={<Timer className="size-4" />}
             label="Sessions"
             value={hydrated ? String(bookings.length) : "—"}
           />
-          <StatCard icon={<TrendingUp className="size-4" />} label="Burned" value="1.2k" />
+          <StatCard
+            icon={<TrendingUp className="size-4" />}
+            label="Rank"
+            value={hydrated ? rank.current : "—"}
+          />
         </div>
 
         <div className="space-y-5">
@@ -85,10 +96,10 @@ function HomeScreen() {
             to="/online"
             img={aiImg}
             icon={<Bot className="size-4" />}
-            kicker="AI Powered"
-            title="Online AI Training"
-            desc="Unlimited AI guided workouts."
-            cta="Start Training"
+            kicker="Hero Mode"
+            title="AI Superhero Training"
+            desc="Train beside Blaze, Titan, Aria & more. Earn XP and rank up."
+            cta="Enter Hero Mode"
             delay={0.1}
           />
         </div>

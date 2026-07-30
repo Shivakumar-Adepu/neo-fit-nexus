@@ -1,59 +1,80 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Clock, Play, Quote, Volume2, Zap } from "lucide-react";
-import { Chip, FlexButton, GlassCard, ProgressBar } from "@/components/flex/ui";
-import { AVATARS, AVATAR_MAP, WORKOUTS } from "@/lib/flex-data";
+import { ArrowLeft, ArrowRight, Clock, Flame, Play, Shield, Sparkles, Zap } from "lucide-react";
+import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
+import {
+  HERO_DURATIONS,
+  HERO_WORKOUTS,
+  heroForWorkout,
+  HEROES,
+  rankFor,
+} from "@/lib/heroes";
+import { useHeroProgress } from "@/lib/flex-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/online")({
   head: () => ({
     meta: [
-      { title: "AI Trainers — Flex Online Training" },
+      { title: "Hero Mode — AI Superhero Training | Flex" },
       {
         name: "description",
         content:
-          "Train with Blaze, Nova, Titan or Aria — Flex AI coaches with voice guidance and unlimited workouts.",
+          "Train with AI superheroes — Blaze Sentinel, Titan Prime, Shadow Phantom and more. Pick a mission, earn XP and rank up.",
       },
-      { property: "og:title", content: "AI Trainers — Flex Online Training" },
+      { property: "og:title", content: "Hero Mode — AI Superhero Training | Flex" },
       {
         property: "og:description",
-        content: "Pick your AI coach and start a guided session instantly.",
+        content: "Cinematic AI superhero workouts with XP, ranks and mission badges.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Online,
 });
 
-const MINUTES = [10, 20, 30];
+const STEPS = ["Select Mission", "Meet Your Hero", "Set Duration"];
 
 function Online() {
   const navigate = useNavigate();
+  const { progress } = useHeroProgress();
   const [step, setStep] = useState(0);
-  const [avatarId, setAvatarId] = useState("");
   const [workoutId, setWorkoutId] = useState("");
+  const [heroId, setHeroId] = useState("");
   const [mins, setMins] = useState(0);
 
-  const avatar = AVATAR_MAP[avatarId];
-  const workout = WORKOUTS.find((w) => w.id === workoutId);
-  const canNext = [!!avatarId, !!workoutId, mins > 0, true][step];
+  const workout = HERO_WORKOUTS.find((x) => x.id === workoutId);
+  const hero = heroId ? HEROES.find((h) => h.id === heroId)! : workout ? heroForWorkout(workout.id) : null;
+  const rank = rankFor(progress.xp);
+  const canNext = [!!workoutId, !!hero, mins > 0][step];
 
   function back() {
     if (step === 0) navigate({ to: "/home" });
     else setStep(step - 1);
   }
 
-  function start() {
+  function launch() {
     window.sessionStorage.setItem(
-      "flex.session",
-      JSON.stringify({ avatarId, workoutId, mins }),
+      "flex.mission",
+      JSON.stringify({ workoutId, heroId: hero!.id, mins }),
     );
     navigate({ to: "/session" });
   }
 
   return (
-    <main className="flex min-h-dvh flex-col px-5 pt-6 pb-28">
-      <header className="mb-5 flex items-center gap-3">
+    <main className="flex min-h-dvh flex-col px-5 pt-6 pb-32">
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10 opacity-60"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 20% 0%, color-mix(in oklab, var(--crimson) 22%, transparent), transparent 55%), linear-gradient(color-mix(in oklab, var(--crimson) 6%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--crimson) 6%, transparent) 1px, transparent 1px)",
+          backgroundSize: "auto, 44px 44px, 44px 44px",
+        }}
+      />
+
+      <header className="mb-4 flex items-center gap-3">
         <button
           onClick={back}
           aria-label="Go back"
@@ -62,16 +83,19 @@ function Online() {
           <ArrowLeft className="size-5" />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold tracking-[0.2em] text-crimson uppercase">
-            AI Studio
+          <p className="text-[10px] font-bold tracking-[0.25em] text-crimson uppercase">
+            Hero Mode · Step {step + 1}/3
           </p>
-          <h1 className="truncate font-display text-xl uppercase">
-            {["Choose your coach", "Pick a workout", "Set duration", "Ready?"][step]}
-          </h1>
+          <h1 className="truncate font-display text-xl uppercase">{STEPS[step]}</h1>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Rank</p>
+          <p className="font-display text-sm uppercase text-crimson">{rank.current}</p>
         </div>
       </header>
+
       <div className="mb-5">
-        <ProgressBar value={((step + 1) / 4) * 100} />
+        <ProgressBar value={((step + 1) / 3) * 100} />
       </div>
 
       <div className="flex-1">
@@ -85,161 +109,165 @@ function Online() {
           >
             {step === 0 && (
               <div className="grid grid-cols-2 gap-3">
-                {AVATARS.map((a, i) => {
-                  const active = avatarId === a.id;
+                {HERO_WORKOUTS.map((x, i) => {
+                  const h = heroForWorkout(x.id);
+                  const active = workoutId === x.id;
                   return (
                     <motion.button
-                      key={a.id}
+                      key={x.id}
                       type="button"
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0, y: 18 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.06 }}
-                      whileHover={{ y: -6, rotateY: 8, rotateX: -4 }}
+                      transition={{ delay: Math.min(i, 8) * 0.035 }}
                       whileTap={{ scale: 0.97 }}
-                      style={{ transformPerspective: 800 }}
-                      onClick={() => setAvatarId(a.id)}
+                      whileHover={{ y: -5 }}
+                      onClick={() => {
+                        setWorkoutId(x.id);
+                        setHeroId(h.id);
+                      }}
                       aria-pressed={active}
                       className={cn(
-                        "tap overflow-hidden rounded-3xl text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        active ? "neon-border" : "glass",
+                        "tap relative overflow-hidden rounded-3xl p-3 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                        active ? "neon-border bg-primary/12" : "glass",
                       )}
                     >
-                      <img
-                        src={a.img}
-                        alt={a.name}
-                        loading="lazy"
-                        width={640}
-                        height={640}
-                        className="h-36 w-full object-cover"
+                      <span
+                        aria-hidden
+                        className={cn("absolute inset-0 bg-gradient-to-br opacity-70", h.aura)}
                       />
-                      <div className="p-3">
-                        <p className="font-display text-lg uppercase">{a.name}</p>
-                        <p className="text-[11px] text-muted-foreground">{a.speciality}</p>
-                        <div className="mt-2">
-                          <ProgressBar value={a.energy} />
-                        </div>
-                      </div>
+                      <span className="relative block">
+                        <img
+                          src={h.img}
+                          alt={h.name}
+                          loading="lazy"
+                          width={768}
+                          height={1024}
+                          className="mb-2 h-24 w-full rounded-2xl object-cover object-top"
+                        />
+                        <span className="block font-display text-base leading-tight uppercase">
+                          {x.name}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                          {h.name}
+                        </span>
+                        <span className="mt-2 flex items-center gap-2 text-[10px] tracking-widest uppercase">
+                          <span className="rounded-full bg-white/10 px-2 py-0.5">{x.intensity}</span>
+                          <span className="text-muted-foreground">~{x.burn}kcal</span>
+                        </span>
+                      </span>
                     </motion.button>
                   );
                 })}
               </div>
             )}
 
-            {step === 1 && (
-              <div className="space-y-3">
-                {WORKOUTS.map((w) => {
-                  const active = workoutId === w.id;
-                  return (
-                    <motion.button
-                      key={w.id}
-                      type="button"
-                      whileTap={{ scale: 0.98 }}
-                      whileHover={{ y: -3 }}
-                      onClick={() => setWorkoutId(w.id)}
-                      aria-pressed={active}
-                      className={cn(
-                        "tap flex w-full items-center gap-4 rounded-3xl p-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        active ? "neon-border bg-primary/15" : "glass",
-                      )}
-                    >
-                      <span
+            {step === 1 && hero && (
+              <div className="space-y-4">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="relative overflow-hidden rounded-[2rem] neon-border"
+                >
+                  <img
+                    src={hero.img}
+                    alt={hero.name}
+                    width={768}
+                    height={1024}
+                    className="h-80 w-full object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
+                  <motion.div
+                    aria-hidden
+                    animate={{ opacity: [0.25, 0.6, 0.25] }}
+                    transition={{ duration: 2.6, repeat: Infinity }}
+                    className={cn("absolute inset-0 bg-gradient-to-t", hero.aura)}
+                  />
+                  <div className="absolute right-4 bottom-4 left-4">
+                    <p className="text-[10px] font-bold tracking-[0.3em] text-crimson uppercase">
+                      {hero.element} · {hero.title}
+                    </p>
+                    <h2 className="font-display text-3xl leading-none uppercase">{hero.name}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">{hero.personality}</p>
+                    <div className="mt-3 flex items-center gap-2">
+                      <Zap className="size-4 text-crimson" />
+                      <div className="flex-1">
+                        <ProgressBar value={hero.power} />
+                      </div>
+                      <span className="font-display text-sm">{hero.power}</span>
+                    </div>
+                  </div>
+                </motion.div>
+
+                <div className="glass rounded-3xl p-4">
+                  <div className="flex flex-wrap gap-2">
+                    <Chip tone="red">{workout?.name}</Chip>
+                    <Chip>{hero.specialty}</Chip>
+                    <Chip>{hero.voice}</Chip>
+                  </div>
+                  <p className="mt-3 text-sm text-muted-foreground">{workout?.brief}</p>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-muted-foreground uppercase">
+                    Swap hero
+                  </p>
+                  <div className="flex gap-2 overflow-x-auto pb-2">
+                    {HEROES.map((h) => (
+                      <button
+                        key={h.id}
+                        type="button"
+                        onClick={() => setHeroId(h.id)}
+                        aria-pressed={hero.id === h.id}
                         className={cn(
-                          "size-12 shrink-0 rounded-2xl bg-gradient-to-br",
-                          w.grad,
+                          "tap shrink-0 overflow-hidden rounded-2xl",
+                          hero.id === h.id ? "neon-border" : "glass opacity-70",
                         )}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-display text-lg uppercase">{w.name}</span>
-                        <span className="block text-xs text-muted-foreground">{w.tag}</span>
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        ~{w.burn} kcal
-                      </span>
-                    </motion.button>
-                  );
-                })}
+                      >
+                        <img
+                          src={h.img}
+                          alt={h.name}
+                          loading="lazy"
+                          width={768}
+                          height={1024}
+                          className="size-16 object-cover object-top"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
             {step === 2 && (
-              <div className="grid grid-cols-3 gap-3">
-                {MINUTES.map((m) => {
+              <div className="grid grid-cols-2 gap-3">
+                {HERO_DURATIONS.map((m) => {
                   const active = mins === m;
                   return (
                     <motion.button
                       key={m}
                       type="button"
-                      whileTap={{ scale: 0.95 }}
+                      whileTap={{ scale: 0.96 }}
                       whileHover={{ y: -4 }}
                       onClick={() => setMins(m)}
                       aria-pressed={active}
                       className={cn(
-                        "tap flex flex-col items-center justify-center gap-1 rounded-3xl py-7 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                        "tap flex flex-col items-center justify-center gap-1 rounded-3xl py-8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                         active ? "neon-border bg-primary/15" : "glass",
                       )}
                     >
                       <Clock className="size-5 text-crimson" />
-                      <span className="font-display text-2xl">{m}</span>
+                      <span className="font-display text-3xl">{m}</span>
                       <span className="text-[10px] tracking-widest text-muted-foreground uppercase">
-                        min
+                        minutes
+                      </span>
+                      <span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+                        <Flame className="size-3 text-crimson" />
+                        {Math.round(((workout?.burn ?? 300) * m) / 45)} kcal ·{" "}
+                        <Sparkles className="size-3 text-crimson" /> {m * 12} XP
                       </span>
                     </motion.button>
                   );
                 })}
-              </div>
-            )}
-
-            {step === 3 && avatar && (
-              <div className="space-y-4">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="glass relative overflow-hidden rounded-3xl"
-                >
-                  <img
-                    src={avatar.img}
-                    alt={avatar.name}
-                    width={640}
-                    height={640}
-                    className="h-72 w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-card via-card/30 to-transparent" />
-                  <div className="absolute right-4 bottom-4 left-4">
-                    <h2 className="font-display text-3xl uppercase">{avatar.name}</h2>
-                    <p className="text-sm text-muted-foreground">{avatar.personality}</p>
-                  </div>
-                </motion.div>
-
-                <GlassCard>
-                  <div className="flex flex-wrap gap-2">
-                    <Chip tone="red">{workout?.name}</Chip>
-                    <Chip>{mins} min</Chip>
-                    <Chip>~{Math.round(((workout?.burn ?? 300) * mins) / 45)} kcal</Chip>
-                    <Chip>{avatar.voice}</Chip>
-                  </div>
-                  <p className="mt-4 flex gap-2 text-sm text-muted-foreground italic">
-                    <Quote className="size-4 shrink-0 text-crimson" />
-                    {avatar.quote}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-                        const u = new SpeechSynthesisUtterance(
-                          `I'm ${avatar.name}. ${avatar.quote}`,
-                        );
-                        window.speechSynthesis.speak(u);
-                      }
-                    }}
-                    className="tap mt-4 inline-flex items-center gap-2 rounded-2xl bg-white/8 px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                  >
-                    <Volume2 className="size-4 text-crimson" /> Hear voice intro
-                  </button>
-                </GlassCard>
-
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Zap className="size-4 text-crimson" /> Energy level {avatar.energy}%
-                </div>
               </div>
             )}
           </motion.div>
@@ -248,15 +276,18 @@ function Online() {
 
       <div className="fixed inset-x-0 bottom-0 mx-auto w-full max-w-md px-5 pb-5">
         <div className="glass-strong rounded-3xl p-3">
-          {step < 3 ? (
+          {step < 2 ? (
             <FlexButton disabled={!canNext} onClick={() => setStep(step + 1)}>
-              Continue <ArrowRight className="size-4" />
+              {step === 0 ? "Assign Hero" : "Choose Duration"} <ArrowRight className="size-4" />
             </FlexButton>
           ) : (
-            <FlexButton className="animate-glowpulse" onClick={start}>
-              <Play className="size-4" /> Start Workout
+            <FlexButton disabled={!canNext} className="animate-glowpulse" onClick={launch}>
+              <Play className="size-4" /> Begin Mission
             </FlexButton>
           )}
+          <p className="mt-2 flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
+            <Shield className="size-3 text-crimson" /> AI superhero coaching · original characters
+          </p>
         </div>
       </div>
     </main>
