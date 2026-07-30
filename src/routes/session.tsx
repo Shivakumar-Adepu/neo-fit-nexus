@@ -442,6 +442,7 @@ function Session() {
         playing={isPreview ? true : playing}
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
+        onLoopPhase={handleLoopPhase}
       />
 
       {/* Breathing "live demo" motion so the hero never feels like a static photo */}
