@@ -1,0 +1,169 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { motion } from "motion/react";
+import { useState } from "react";
+import { Crown, LogOut, RotateCcw, ShieldCheck, Sparkles, User2 } from "lucide-react";
+import { toast } from "sonner";
+import { BottomNav } from "@/components/flex/bottom-nav";
+import {
+  Chip,
+  FlexButton,
+  GlassCard,
+  ProgressBar,
+  Screen,
+  Skeleton,
+  Title,
+} from "@/components/flex/ui";
+import { resetApp, trialDaysLeft, useFlex } from "@/lib/flex-store";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+export const Route = createFileRoute("/profile")({
+  head: () => ({
+    meta: [
+      { title: "Profile — Flex" },
+      {
+        name: "description",
+        content: "Manage your Flex profile, subscription trial and app preferences.",
+      },
+      { property: "og:title", content: "Profile — Flex" },
+      { property: "og:description", content: "Your Flex membership, trial status and settings." },
+    ],
+  }),
+  component: Profile,
+});
+
+function Profile() {
+  const { hydrated, user, bookings } = useFlex();
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const days = trialDaysLeft(user?.joinedAt);
+
+  return (
+    <>
+      <Screen>
+        <Title sub="Your membership and preferences.">Profile</Title>
+
+        {!hydrated ? (
+          <Skeleton className="h-52 w-full" />
+        ) : (
+          <GlassCard glow className="relative overflow-hidden">
+            <div className="pointer-events-none absolute -top-16 -right-10 size-40 rounded-full bg-primary/25 blur-3xl" />
+            <div className="flex items-center gap-4">
+              <motion.div
+                animate={{ y: [0, -6, 0] }}
+                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                className="grid size-20 shrink-0 place-items-center rounded-3xl grad-red"
+              >
+                <User2 className="size-9 text-primary-foreground" />
+              </motion.div>
+              <div className="min-w-0">
+                <h2 className="truncate font-display text-2xl uppercase">
+                  {user?.name ?? "Guest"}
+                </h2>
+                <p className="text-sm text-muted-foreground capitalize">
+                  {user?.gender ?? "—"}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Chip tone="red">Flex Pro Trial</Chip>
+                  <Chip>{bookings.length} sessions</Chip>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <Crown className="size-3.5 text-crimson" /> Trial
+                </span>
+                <span>{days} of 14 days left</span>
+              </div>
+              <ProgressBar value={(days / 14) * 100} />
+            </div>
+          </GlassCard>
+        )}
+
+        <div className="mt-5 space-y-3">
+          <InfoRow
+            icon={<Sparkles className="size-4" />}
+            title="AI Coaching"
+            value="Unlimited"
+          />
+          <InfoRow
+            icon={<ShieldCheck className="size-4" />}
+            title="Verified trainers only"
+            value="Enabled"
+          />
+        </div>
+
+        <div className="mt-8 space-y-3">
+          <FlexButton variant="outline" onClick={() => setConfirm(true)}>
+            <RotateCcw className="size-4" /> Reset Application
+          </FlexButton>
+          <FlexButton
+            variant="ghost"
+            onClick={() => toast("Accounts are coming soon to Flex.")}
+          >
+            <LogOut className="size-4" /> Logout
+          </FlexButton>
+        </div>
+      </Screen>
+
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent className="max-w-[20rem] rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display uppercase">
+              Reset everything?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This clears your profile and all bookings from this device. It can&apos;t be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="rounded-2xl">Keep my data</AlertDialogCancel>
+            <AlertDialogAction
+              className="rounded-2xl"
+              onClick={() => {
+                resetApp();
+                toast.success("Flex has been reset.");
+                navigate({ to: "/onboarding" });
+              }}
+            >
+              Reset
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <BottomNav />
+    </>
+  );
+}
+
+function InfoRow({
+  icon,
+  title,
+  value,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  value: string;
+}) {
+  return (
+    <GlassCard className="flex items-center gap-3 p-4" whileHover={{ y: -2 }}>
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-crimson">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">{value}</span>
+    </GlassCard>
+  );
+}
