@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { CLIP_TRANSITION_SECONDS } from "@/lib/clips";
+import { CLIP_LOOP_SECONDS, CLIP_TRANSITION_SECONDS } from "@/lib/clips";
 
 type Props = {
   /** Looping demonstration clip for the current exercise. */
@@ -12,6 +12,12 @@ type Props = {
   playing: boolean;
   reduced: boolean;
   alt: string;
+  /**
+   * Fires every animation frame with the normalised position inside the current
+   * repetition loop (0 → 1) so voice cues can be pinned to movement phases.
+   * `live` is false while the clip is unavailable and the phase is simulated.
+   */
+  onLoopPhase?: (phase: number, live: boolean) => void;
 };
 
 /**
@@ -19,8 +25,18 @@ type Props = {
  * only fades out once the incoming clip is already playing, so there is never a
  * blank frame, flicker or loading gap between exercises.
  */
-export function HeroStage({ clip, poster, nextClip, playing, reduced, alt }: Props) {
+export function HeroStage({
+  clip,
+  poster,
+  nextClip,
+  playing,
+  reduced,
+  alt,
+  onLoopPhase,
+}: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const phaseCb = useRef(onLoopPhase);
+  phaseCb.current = onLoopPhase;
   const [ready, setReady] = useState(false);
 
   useEffect(() => setReady(false), [clip]);
@@ -31,6 +47,24 @@ export function HeroStage({ clip, poster, nextClip, playing, reduced, alt }: Pro
     if (playing) void v.play().catch(() => undefined);
     else v.pause();
   }, [playing, clip, ready]);
+
+  // Drive the coaching clock off the actual video playhead, one read per frame.
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    const start = performance.now();
+    const tick = () => {
+      const v = videoRef.current;
+      const usable = v && v.readyState >= 2 && !v.paused && v.duration > 0;
+      const loop = usable ? v.duration : CLIP_LOOP_SECONDS;
+      const t = usable ? v.currentTime : (performance.now() - start) / 1000;
+      phaseCb.current?.(((t % loop) + loop) % loop / loop, Boolean(usable));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, clip, ready]);
+
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black" aria-label={alt} role="img">
