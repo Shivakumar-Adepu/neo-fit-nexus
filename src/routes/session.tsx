@@ -390,7 +390,7 @@ function Session() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0.25 : 0.9, ease: "easeInOut" }}
-            className="absolute inset-0 size-full object-cover object-center"
+            className="absolute inset-0 size-full object-contain object-bottom"
           />
         </motion.div>
       </AnimatePresence>
