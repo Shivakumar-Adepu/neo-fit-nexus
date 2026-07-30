@@ -88,6 +88,11 @@ function Session() {
     null,
   );
   const spokenScript = useRef("");
+  /** Next coaching line awaiting its movement phase. */
+  const cueRef = useRef(0);
+  /** Loop position on the previous animation frame. */
+  const prevPhaseRef = useRef(0);
+  const elapsedRef = useRef(0);
   const stageRef = useRef<HTMLElement | null>(null);
 
   const exercises = workout.exercises;
