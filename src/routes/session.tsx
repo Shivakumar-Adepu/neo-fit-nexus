@@ -81,6 +81,7 @@ function Session() {
   const [countdown, setCountdown] = useState(PREVIEW_SECONDS);
   const [playing, setPlaying] = useState(true);
   const [voice, setVoice] = useState(true);
+  const [fullscreen, setFullscreen] = useState(false);
   const [scriptLine, setScriptLine] = useState(0);
   const [result, setResult] = useState<{ progress: HeroProgress; newBadges: string[]; xp: number; kcal: number } | null>(
     null,
