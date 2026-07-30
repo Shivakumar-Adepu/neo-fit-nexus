@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Accessibility,
   Award,
@@ -33,6 +33,7 @@ import { completeMission, getHeroProgress, type HeroProgress } from "@/lib/flex-
 import { HAPTIC, haptic } from "@/lib/haptics";
 import { useReducedMotionPref } from "@/hooks/use-reduced-motion-pref";
 import { cn } from "@/lib/utils";
+import { crossedAnchor, cuePlan } from "@/lib/voice-sync";
 
 export const Route = createFileRoute("/session")({
   head: () => ({
@@ -87,6 +88,11 @@ function Session() {
     null,
   );
   const spokenScript = useRef("");
+  /** Next coaching line awaiting its movement phase. */
+  const cueRef = useRef(0);
+  /** Loop position on the previous animation frame. */
+  const prevPhaseRef = useRef(0);
+  const elapsedRef = useRef(0);
   const stageRef = useRef<HTMLElement | null>(null);
 
   const exercises = workout.exercises;
@@ -194,18 +200,49 @@ function Session() {
     goTo(index + 1);
   }, [elapsed, exercise.seconds, exercises.length, finish, goTo, index, phase]);
 
-  // Synchronised coaching script — spoken while the pose is demonstrated
+  /* ------------------- VOICE ↔ ANIMATION SYNCHRONISATION -------------------- */
+  // Each coaching line is pinned to a movement phase of the looping
+  // demonstration (setup, lowering, peak, drive). A line waits for its slot in
+  // the exercise, then speaks the instant the hero hits that exact phase.
+  const plan = useMemo(
+    () => cuePlan(exercise.name, exercise.script.length, exercise.seconds),
+    [exercise],
+  );
+
   useEffect(() => {
-    if (phase !== "live") return;
-    const slot = Math.max(1, Math.floor(exercise.seconds / exercise.script.length));
-    const i = Math.min(exercise.script.length - 1, Math.floor(elapsed / slot));
-    setScriptLine(i);
-    const key = `${index}:${i}`;
-    if (spokenScript.current !== key) {
-      spokenScript.current = key;
+    elapsedRef.current = elapsed;
+  }, [elapsed]);
+
+  useEffect(() => {
+    cueRef.current = 0;
+    prevPhaseRef.current = 0;
+    setScriptLine(0);
+  }, [index, phase]);
+
+  const handleLoopPhase = useCallback(
+    (p: number, live: boolean) => {
+      const prev = prevPhaseRef.current;
+      prevPhaseRef.current = p;
+      if (phase !== "live") return;
+
+      const i = cueRef.current;
+      if (i >= plan.length) return;
+
+      const cue = plan[i];
+      if (elapsedRef.current < cue.after) return;
+      // Without a decodable clip the phase is simulated, so cues still land on
+      // the same rhythm instead of going silent.
+      if (!crossedAnchor(prev, p, cue.anchor)) return;
+
+      cueRef.current = i + 1;
+      spokenScript.current = `${index}:${i}`;
+      setScriptLine(i);
       speak(exercise.script[i], voice);
-    }
-  }, [elapsed, exercise, index, phase, voice]);
+      if (live) haptic(HAPTIC.tap);
+    },
+    [exercise, index, phase, plan, voice],
+  );
+
 
   /* ---------------------------------- INTRO --------------------------------- */
   if (phase === "intro") {
@@ -405,6 +442,7 @@ function Session() {
         playing={isPreview ? true : playing}
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
+        onLoopPhase={handleLoopPhase}
       />
 
       {/* Breathing "live demo" motion so the hero never feels like a static photo */}
