@@ -15,8 +15,10 @@ import { Route as DoorstepRouteImport } from './routes/doorstep'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as MatchingRouteImport } from './routes/matching'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as OnlineRouteImport } from './routes/online'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as SessionRouteImport } from './routes/session'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -48,6 +50,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnlineRoute = OnlineRouteImport.update({
+  id: '/online',
+  path: '/online',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PaymentRoute = PaymentRouteImport.update({
   id: '/payment',
   path: '/payment',
@@ -58,6 +65,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SessionRoute = SessionRouteImport.update({
+  id: '/session',
+  path: '/session',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -66,8 +78,10 @@ export interface FileRoutesByFullPath {
   '/home': typeof HomeRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
+  '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
+  '/session': typeof SessionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -76,8 +90,10 @@ export interface FileRoutesByTo {
   '/home': typeof HomeRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
+  '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
+  '/session': typeof SessionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -87,8 +103,10 @@ export interface FileRoutesById {
   '/home': typeof HomeRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
+  '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
+  '/session': typeof SessionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -99,8 +117,10 @@ export interface FileRouteTypes {
     | '/home'
     | '/matching'
     | '/onboarding'
+    | '/online'
     | '/payment'
     | '/profile'
+    | '/session'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -109,8 +129,10 @@ export interface FileRouteTypes {
     | '/home'
     | '/matching'
     | '/onboarding'
+    | '/online'
     | '/payment'
     | '/profile'
+    | '/session'
   id:
     | '__root__'
     | '/'
@@ -119,8 +141,10 @@ export interface FileRouteTypes {
     | '/home'
     | '/matching'
     | '/onboarding'
+    | '/online'
     | '/payment'
     | '/profile'
+    | '/session'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -130,8 +154,10 @@ export interface RootRouteChildren {
   HomeRoute: typeof HomeRoute
   MatchingRoute: typeof MatchingRoute
   OnboardingRoute: typeof OnboardingRoute
+  OnlineRoute: typeof OnlineRoute
   PaymentRoute: typeof PaymentRoute
   ProfileRoute: typeof ProfileRoute
+  SessionRoute: typeof SessionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -178,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/online': {
+      id: '/online'
+      path: '/online'
+      fullPath: '/online'
+      preLoaderRoute: typeof OnlineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/payment': {
       id: '/payment'
       path: '/payment'
@@ -192,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/session': {
+      id: '/session'
+      path: '/session'
+      fullPath: '/session'
+      preLoaderRoute: typeof SessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -202,8 +242,10 @@ const rootRouteChildren: RootRouteChildren = {
   HomeRoute: HomeRoute,
   MatchingRoute: MatchingRoute,
   OnboardingRoute: OnboardingRoute,
+  OnlineRoute: OnlineRoute,
   PaymentRoute: PaymentRoute,
   ProfileRoute: ProfileRoute,
+  SessionRoute: SessionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

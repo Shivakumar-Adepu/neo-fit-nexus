@@ -33,9 +33,13 @@ function Matching() {
       const d = JSON.parse(raw) as Draft;
       setTrainer(TRAINER_MAP[d.trainerId] ?? TRAINERS[0]);
     }
+  }, []);
+
+  useEffect(() => {
+    if (found) return;
     const t = setTimeout(() => setFound(true), 2800);
     return () => clearTimeout(t);
-  }, []);
+  }, [found]);
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-6 pb-10 text-center">
