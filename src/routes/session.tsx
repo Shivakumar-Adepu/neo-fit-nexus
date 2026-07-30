@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Accessibility,
   Award,
   Flame,
   Heart,
@@ -26,21 +27,23 @@ import {
   type HeroWorkout,
 } from "@/lib/heroes";
 import { completeMission, getHeroProgress, type HeroProgress } from "@/lib/flex-store";
+import { HAPTIC, haptic } from "@/lib/haptics";
+import { useReducedMotionPref } from "@/hooks/use-reduced-motion-pref";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/session")({
   head: () => ({
     meta: [
-      { title: "Mission Live — AI Superhero Session | Flex" },
+      { title: "Mission Live — Train With Your Superhero | Flex" },
       {
         name: "description",
         content:
-          "Cinematic hero-guided workout: mission briefing, voice motivation, XP rewards and mission badges.",
+          "Your AI superhero stays on screen and demonstrates every single exercise, with synced voice coaching, XP and mission badges.",
       },
-      { property: "og:title", content: "Mission Live — AI Superhero Session | Flex" },
+      { property: "og:title", content: "Mission Live — Train With Your Superhero | Flex" },
       {
         property: "og:description",
-        content: "Your AI superhero coaches every rep of the mission in real time.",
+        content: "A visual workout player: watch your hero perform every move, rep for rep.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -49,16 +52,22 @@ export const Route = createFileRoute("/session")({
   component: Session,
 });
 
-type Phase = "intro" | "live" | "complete";
+type Phase = "intro" | "preview" | "live" | "complete";
 
-function speak(text: string, enabled: boolean) {
+const PREVIEW_SECONDS = 4;
+
+function speak(text: string, enabled: boolean, interrupt = false) {
   if (!enabled) return;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  if (interrupt) window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.98;
+  window.speechSynthesis.speak(u);
 }
 
 function Session() {
   const navigate = useNavigate();
+  const { reduced, setReduced } = useReducedMotionPref();
   const [hero, setHero] = useState<Hero>(HERO_MAP.blaze);
   const [workout, setWorkout] = useState<HeroWorkout>(HERO_WORKOUTS[0]);
   const [mins, setMins] = useState(20);
@@ -66,13 +75,14 @@ function Session() {
   const [line, setLine] = useState(0);
   const [index, setIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
+  const [countdown, setCountdown] = useState(PREVIEW_SECONDS);
   const [playing, setPlaying] = useState(true);
   const [voice, setVoice] = useState(true);
-  const [cheer, setCheer] = useState("");
+  const [scriptLine, setScriptLine] = useState(0);
   const [result, setResult] = useState<{ progress: HeroProgress; newBadges: string[]; xp: number; kcal: number } | null>(
     null,
   );
-  const spoken = useRef(-1);
+  const spokenScript = useRef("");
 
   const exercises = workout.exercises;
   const exercise = exercises[index];
@@ -89,7 +99,9 @@ function Session() {
     setMins(s.mins || 20);
   }, [navigate]);
 
-  // Cinematic intro line-by-line
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
+  // Cinematic intro, line by line
   useEffect(() => {
     if (phase !== "intro") return;
     speak(hero.intro[line], voice);
@@ -98,6 +110,25 @@ function Session() {
     return () => clearTimeout(t);
   }, [phase, line, hero, voice]);
 
+  // Holographic pose preview countdown before every exercise
+  useEffect(() => {
+    if (phase !== "preview") return;
+    if (countdown === PREVIEW_SECONDS) {
+      speak(`Next up. ${exercise.name}. ${exercise.cue}.`, voice, true);
+    }
+    if (countdown <= 0) {
+      haptic(HAPTIC.start);
+      setPhase("live");
+      return;
+    }
+    const t = setTimeout(() => {
+      haptic(HAPTIC.tap);
+      setCountdown((c) => c - 1);
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [phase, countdown, exercise, voice]);
+
+  // Live clock
   useEffect(() => {
     if (phase !== "live" || !playing) return;
     const t = setInterval(() => setElapsed((e) => e + 1), 1000);
@@ -115,29 +146,49 @@ function Session() {
     setResult({ ...r, xp, kcal: burned });
     setPlaying(false);
     setPhase("complete");
-    speak(`Mission complete. Congratulations. See you tomorrow, Hero.`, voice);
+    haptic(HAPTIC.complete);
+    speak("Mission complete. Congratulations. See you tomorrow, Hero.", voice, true);
   }, [hero.id, kcal, mins, voice, workout.burn]);
 
+  const goTo = useCallback(
+    (next: number) => {
+      haptic(HAPTIC.select);
+      window.speechSynthesis?.cancel();
+      setElapsed(0);
+      setScriptLine(0);
+      spokenScript.current = "";
+      setCountdown(PREVIEW_SECONDS);
+      setIndex(next);
+      setPhase("preview");
+    },
+    [],
+  );
+
+  // Advance exercises
   useEffect(() => {
     if (phase !== "live") return;
     if (elapsed < exercise.seconds) return;
-    setElapsed(0);
     if (index + 1 >= exercises.length) {
       finish();
       return;
     }
-    setIndex((i) => i + 1);
-  }, [elapsed, exercise.seconds, exercises.length, finish, index, phase]);
+    goTo(index + 1);
+  }, [elapsed, exercise.seconds, exercises.length, finish, goTo, index, phase]);
 
-  // Hero voice cue per exercise + motivation
+  // Synchronised coaching script — spoken while the pose is demonstrated
   useEffect(() => {
-    if (phase !== "live" || spoken.current === index) return;
-    spoken.current = index;
-    const cue = hero.motivation[index % hero.motivation.length];
-    setCheer(cue);
-    speak(`${exercise.name}. ${exercise.cue}. ${cue}`, voice);
-  }, [index, phase, voice, exercise, hero]);
+    if (phase !== "live") return;
+    const slot = Math.max(1, Math.floor(exercise.seconds / exercise.script.length));
+    const i = Math.min(exercise.script.length - 1, Math.floor(elapsed / slot));
+    setScriptLine(i);
+    const key = `${index}:${i}`;
+    if (spokenScript.current !== key) {
+      spokenScript.current = key;
+      speak(exercise.script[i], voice);
+    }
+  }, [elapsed, exercise, index, phase, voice]);
 
+  /* ---------------------------------- INTRO --------------------------------- */
   if (phase === "intro") {
     return (
       <main className="relative min-h-dvh overflow-hidden bg-black">
@@ -146,45 +197,44 @@ function Session() {
           alt={`${hero.name} cinematic entrance`}
           width={768}
           height={1024}
-          initial={{ scale: 1.2, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 1.6, ease: "easeOut" }}
+          initial={reduced ? { opacity: 0 } : { scale: 1.2, opacity: 0 }}
+          animate={reduced ? { opacity: 1 } : { scale: 1, opacity: 1 }}
+          transition={{ duration: reduced ? 0.3 : 1.6, ease: "easeOut" }}
           className="absolute inset-0 size-full object-cover object-top"
         />
-        <motion.div
-          aria-hidden
-          animate={{ opacity: [0.35, 0.75, 0.35] }}
-          transition={{ duration: 2.4, repeat: Infinity }}
-          className={cn("absolute inset-0 bg-gradient-to-t", hero.aura)}
-        />
+        {!reduced && (
+          <motion.div
+            aria-hidden
+            animate={{ opacity: [0.35, 0.75, 0.35] }}
+            transition={{ duration: 2.4, repeat: Infinity }}
+            className={cn("absolute inset-0 bg-gradient-to-t", hero.aura)}
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/10 to-black" />
 
         <div className="relative flex min-h-dvh flex-col justify-end px-6 pb-10">
-          <motion.p
-            initial={{ letterSpacing: "0.6em", opacity: 0 }}
-            animate={{ letterSpacing: "0.3em", opacity: 1 }}
-            transition={{ duration: 1.2 }}
-            className="text-[10px] font-bold text-crimson uppercase"
-          >
+          <p className="text-[10px] font-bold tracking-[0.3em] text-crimson uppercase">
             Mission briefing · {workout.name} · {mins} min
-          </motion.p>
+          </p>
           <motion.h1
-            initial={{ y: 30, opacity: 0 }}
+            initial={reduced ? false : { y: 30, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.2, duration: 0.7 }}
             className="font-display text-5xl leading-none uppercase"
           >
             {hero.name}
           </motion.h1>
-          <p className="mt-1 text-sm text-muted-foreground">{hero.title} · {hero.element}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {hero.title} · {hero.element}
+          </p>
 
           <div className="glass-strong mt-5 min-h-28 rounded-3xl p-5">
             <AnimatePresence mode="wait">
               <motion.p
                 key={line}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: reduced ? 0 : 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
+                exit={{ opacity: 0, y: reduced ? 0 : -12 }}
                 className="font-display text-xl leading-snug uppercase"
               >
                 “{hero.intro[line]}”
@@ -194,62 +244,75 @@ function Session() {
               {hero.intro.map((_, i) => (
                 <span
                   key={i}
-                  className={cn(
-                    "h-1 flex-1 rounded-full",
-                    i <= line ? "grad-red" : "bg-white/15",
-                  )}
+                  className={cn("h-1 flex-1 rounded-full", i <= line ? "grad-red" : "bg-white/15")}
                 />
               ))}
             </div>
           </div>
 
-          <div className="mt-5 flex gap-3">
-            <FlexButton
-              variant="glass"
-              className="w-auto flex-1"
-              onClick={() => setVoice((v) => !v)}
-            >
-              {voice ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />} Voice
-            </FlexButton>
-            <FlexButton
-              className="animate-glowpulse flex-[2]"
+          <div className="mt-4 flex gap-2">
+            <ToggleChip
+              active={voice}
               onClick={() => {
-                window.speechSynthesis?.cancel();
-                setPhase("live");
+                haptic(HAPTIC.tap);
+                setVoice((v) => !v);
               }}
-            >
-              <Play className="size-4" /> Mission Begins
-            </FlexButton>
+              icon={voice ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+              label="Voice"
+            />
+            <ToggleChip
+              active={reduced}
+              onClick={() => {
+                haptic(HAPTIC.tap);
+                setReduced(!reduced);
+              }}
+              icon={<Accessibility className="size-4" />}
+              label="Reduced motion"
+            />
           </div>
+
+          <FlexButton
+            className={cn("mt-4", !reduced && "animate-glowpulse")}
+            onClick={() => {
+              haptic(HAPTIC.start);
+              window.speechSynthesis?.cancel();
+              setCountdown(PREVIEW_SECONDS);
+              setPhase("preview");
+            }}
+          >
+            <Play className="size-4" /> Mission Begins
+          </FlexButton>
         </div>
       </main>
     );
   }
 
+  /* -------------------------------- COMPLETE -------------------------------- */
   if (phase === "complete" && result) {
     const rank = rankFor(result.progress.xp);
     return (
       <main className="relative min-h-dvh overflow-hidden bg-black px-5 pt-8 pb-10">
         <img
-          src={hero.img}
-          alt={hero.name}
+          src={exercises[exercises.length - 1].img}
+          alt={`${hero.name} cooling down`}
           width={768}
-          height={1024}
+          height={1152}
           className="absolute inset-0 size-full object-cover object-top opacity-35"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/85 to-black" />
         <div className="relative">
           <motion.div
-            initial={{ scale: 0.6, opacity: 0 }}
+            initial={reduced ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 180, damping: 14 }}
-            className="mx-auto mb-4 grid size-24 place-items-center rounded-full grad-red animate-glowpulse"
+            transition={reduced ? { duration: 0.25 } : { type: "spring", stiffness: 180, damping: 14 }}
+            className={cn(
+              "mx-auto mb-4 grid size-24 place-items-center rounded-full grad-red",
+              !reduced && "animate-glowpulse",
+            )}
           >
             <Trophy className="size-10 text-primary-foreground" />
           </motion.div>
-          <h1 className="text-center font-display text-4xl leading-none uppercase">
-            Mission Complete
-          </h1>
+          <h1 className="text-center font-display text-4xl leading-none uppercase">Mission Complete</h1>
           <p className="mt-2 text-center text-sm text-muted-foreground">
             “Congratulations. You completed today's challenge. See you tomorrow, Hero.” — {hero.name}
           </p>
@@ -287,10 +350,21 @@ function Session() {
           )}
 
           <div className="mt-6 space-y-3">
-            <FlexButton onClick={() => navigate({ to: "/online" })}>
+            <FlexButton
+              onClick={() => {
+                haptic(HAPTIC.tap);
+                navigate({ to: "/online" });
+              }}
+            >
               <Play className="size-4" /> New Mission
             </FlexButton>
-            <FlexButton variant="glass" onClick={() => navigate({ to: "/home" })}>
+            <FlexButton
+              variant="glass"
+              onClick={() => {
+                haptic(HAPTIC.tap);
+                navigate({ to: "/home" });
+              }}
+            >
               Back to base
             </FlexButton>
           </div>
@@ -299,118 +373,190 @@ function Session() {
     );
   }
 
+  /* ------------------------- PREVIEW + LIVE (visual player) ------------------ */
+  const isPreview = phase === "preview";
+
   return (
     <main className="relative min-h-dvh overflow-hidden bg-black">
-      <AnimatePresence mode="popLayout">
-        <motion.img
-          key={index}
-          src={hero.img}
-          alt={`${hero.name} performing ${exercise.name} — ${exercise.pose}`}
-          width={768}
-          height={1024}
-          initial={{ opacity: 0, scale: 1.1 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.02 }}
-          transition={{ duration: 0.9, ease: "easeInOut" }}
-          className="absolute inset-0 size-full object-cover object-top"
-        />
+      {/* The hero occupies the full screen and demonstrates the current move */}
+      <AnimatePresence mode="sync">
+        <motion.div key={index} className="absolute inset-0">
+          <motion.img
+            src={exercise.img}
+            alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
+            width={768}
+            height={1152}
+            initial={{ opacity: 0, scale: reduced ? 1 : 1.06 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduced ? 0.25 : 0.9, ease: "easeInOut" }}
+            className="absolute inset-0 size-full object-contain object-bottom"
+          />
+        </motion.div>
       </AnimatePresence>
-      <motion.div
-        aria-hidden
-        animate={{ opacity: playing ? [0.2, 0.5, 0.2] : 0.2 }}
-        transition={{ duration: 2, repeat: Infinity }}
-        className={cn("absolute inset-0 bg-gradient-to-t", hero.aura)}
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/95" />
+
+      {/* Breathing "live demo" motion so the hero never feels like a static photo */}
+      {!reduced && !isPreview && playing && (
+        <motion.div
+          aria-hidden
+          animate={{ opacity: [0, 0.35, 0] }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+          className={cn("absolute inset-0 bg-gradient-to-t", hero.aura)}
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/95" />
+
+      {/* Holographic scan cue before the exercise starts */}
+      <AnimatePresence>
+        {isPreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0"
+          >
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent_0px,transparent_3px,oklch(0.63_0.245_22/0.10)_4px)]" />
+            {!reduced && (
+              <motion.div
+                aria-hidden
+                initial={{ top: "0%" }}
+                animate={{ top: ["0%", "100%"] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                className="absolute right-0 left-0 h-24 bg-gradient-to-b from-transparent via-crimson/25 to-transparent"
+              />
+            )}
+            <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 text-center">
+              <p className="text-[10px] font-bold tracking-[0.35em] text-crimson uppercase">
+                Hero demonstration
+              </p>
+              <h2 className="mt-2 font-display text-5xl leading-none uppercase">{exercise.name}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{exercise.cue}</p>
+              <motion.p
+                key={countdown}
+                initial={{ scale: reduced ? 1 : 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="mt-6 font-display text-7xl leading-none text-crimson tabular-nums"
+              >
+                {countdown}
+              </motion.p>
+              <FlexButton
+                variant="glass"
+                className="mt-6"
+                onClick={() => {
+                  haptic(HAPTIC.start);
+                  setCountdown(0);
+                }}
+              >
+                Skip preview
+              </FlexButton>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <header className="relative flex items-start justify-between px-5 pt-6">
         <div>
           <p className="text-[10px] font-bold tracking-[0.25em] text-crimson uppercase">
             {workout.name} · {hero.name}
           </p>
-          <h1 className="mt-1 font-display text-2xl uppercase">Mission Live</h1>
+          <h1 className="mt-1 font-display text-2xl uppercase">
+            {isPreview ? "Get Ready" : "Mission Live"}
+          </h1>
         </div>
-        <button
-          onClick={finish}
-          aria-label="End mission"
-          className="tap grid size-11 place-items-center rounded-2xl glass-strong"
-        >
-          <X className="size-5" />
-        </button>
+        <div className="flex gap-2">
+          <IconBtn
+            label={reduced ? "Enable animations" : "Reduce motion"}
+            active={reduced}
+            onClick={() => {
+              haptic(HAPTIC.tap);
+              setReduced(!reduced);
+            }}
+          >
+            <Accessibility className="size-5" />
+          </IconBtn>
+          <IconBtn label="End mission" onClick={finish}>
+            <X className="size-5" />
+          </IconBtn>
+        </div>
       </header>
 
-      <AnimatePresence>
-        {cheer && (
-          <motion.div
-            key={cheer + index}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0 }}
-            className="glass-strong absolute top-24 left-5 max-w-[70%] rounded-2xl px-4 py-2 text-sm"
-          >
-            <span className="text-crimson">{hero.name}:</span> “{cheer}”
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {!isPreview && (
+        <>
+          {/* Synced coaching subtitle */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${index}-${scriptLine}`}
+              initial={{ opacity: 0, y: reduced ? 0 : -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="glass-strong absolute top-24 right-5 left-5 rounded-2xl px-4 py-3 text-sm"
+            >
+              <span className="text-crimson">{hero.name}:</span> “{exercise.script[scriptLine]}”
+            </motion.div>
+          </AnimatePresence>
 
-      <div className="absolute right-5 bottom-44 left-5">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={exercise.name}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            className="mb-4"
-          >
-            <h2 className="font-display text-4xl leading-none uppercase">{exercise.name}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{exercise.cue}</p>
-            <p className="mt-1 text-[11px] tracking-widest text-crimson uppercase">
-              Hero pose · {exercise.pose}
+          <div className="absolute right-5 bottom-44 left-5">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={exercise.name}
+                initial={{ opacity: 0, y: reduced ? 0 : 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduced ? 0 : -16 }}
+                className="mb-4"
+              >
+                <h2 className="font-display text-4xl leading-none uppercase">{exercise.name}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{exercise.cue}</p>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="mb-3 flex items-center gap-4 text-sm">
+              <span className="font-display text-3xl tabular-nums">
+                {Math.max(0, exercise.seconds - elapsed)}s
+              </span>
+              <span className="flex items-center gap-1 text-muted-foreground">
+                <Flame className="size-4 text-crimson" /> {kcal} kcal
+              </span>
+              <motion.span
+                animate={reduced ? undefined : { scale: [1, 1.25, 1] }}
+                transition={{ duration: 0.9, repeat: Infinity }}
+                className="flex items-center gap-1 text-muted-foreground"
+              >
+                <Heart className="size-4 fill-crimson text-crimson" /> 138
+              </motion.span>
+            </div>
+            <ProgressBar value={(done / totalSeconds) * 100} />
+            <p className="mt-2 text-[11px] tracking-widest text-muted-foreground uppercase">
+              Exercise {index + 1} of {exercises.length} · {getHeroProgress().streak}-day streak
             </p>
-          </motion.div>
-        </AnimatePresence>
-
-        <div className="mb-3 flex items-center gap-4 text-sm">
-          <span className="font-display text-3xl tabular-nums">
-            {Math.max(0, exercise.seconds - elapsed)}s
-          </span>
-          <span className="flex items-center gap-1 text-muted-foreground">
-            <Flame className="size-4 text-crimson" /> {kcal} kcal
-          </span>
-          <motion.span
-            animate={{ scale: [1, 1.25, 1] }}
-            transition={{ duration: 0.9, repeat: Infinity }}
-            className="flex items-center gap-1 text-muted-foreground"
-          >
-            <Heart className="size-4 fill-crimson text-crimson" /> 138
-          </motion.span>
-        </div>
-        <ProgressBar value={(done / totalSeconds) * 100} />
-        <p className="mt-2 text-[11px] tracking-widest text-muted-foreground uppercase">
-          Exercise {index + 1} of {exercises.length} · {getHeroProgress().streak}-day streak
-        </p>
-      </div>
+          </div>
+        </>
+      )}
 
       <div className="absolute right-5 bottom-6 left-5">
         <div className="glass-strong flex items-center justify-between rounded-full p-3">
-          <Ctrl
-            label="Previous exercise"
-            onClick={() => {
-              setElapsed(0);
-              spoken.current = -1;
-              setIndex((i) => Math.max(0, i - 1));
-            }}
-          >
+          <Ctrl label="Previous exercise" onClick={() => goTo(Math.max(0, index - 1))}>
             <SkipBack className="size-5" />
           </Ctrl>
-          <Ctrl label="Toggle hero voice" onClick={() => setVoice((v) => !v)}>
+          <Ctrl
+            label="Toggle hero voice"
+            onClick={() => {
+              window.speechSynthesis?.cancel();
+              setVoice((v) => !v);
+            }}
+          >
             {voice ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </Ctrl>
           <motion.button
             whileTap={{ scale: 0.9 }}
-            onClick={() => setPlaying((p) => !p)}
-            aria-label={playing ? "Pause" : "Play"}
-            className="animate-glowpulse grid size-16 place-items-center rounded-full grad-red"
+            onClick={() => {
+              haptic(HAPTIC.select);
+              setPlaying((p) => !p);
+            }}
+            aria-label={playing ? "Pause mission" : "Resume mission"}
+            className={cn(
+              "grid size-16 place-items-center rounded-full grad-red",
+              !reduced && playing && "animate-glowpulse",
+            )}
           >
             {playing ? (
               <Pause className="size-7 text-primary-foreground" />
@@ -420,11 +566,7 @@ function Session() {
           </motion.button>
           <Ctrl
             label="Next exercise"
-            onClick={() => {
-              setElapsed(0);
-              spoken.current = -1;
-              setIndex((i) => Math.min(exercises.length - 1, i + 1));
-            }}
+            onClick={() => goTo(Math.min(exercises.length - 1, index + 1))}
           >
             <SkipForward className="size-5" />
           </Ctrl>
@@ -448,6 +590,59 @@ function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; va
   );
 }
 
+function ToggleChip({
+  active,
+  onClick,
+  icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <motion.button
+      whileTap={{ scale: 0.94 }}
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "tap flex flex-1 items-center justify-center gap-2 rounded-2xl px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        active ? "neon-border text-foreground" : "glass text-muted-foreground",
+      )}
+    >
+      {icon} {label}
+    </motion.button>
+  );
+}
+
+function IconBtn({
+  children,
+  onClick,
+  label,
+  active,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  label: string;
+  active?: boolean;
+}) {
+  return (
+    <motion.button
+      whileTap={{ scale: 0.88 }}
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={active}
+      className={cn(
+        "tap grid size-11 place-items-center rounded-2xl glass-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        active && "neon-border",
+      )}
+    >
+      {children}
+    </motion.button>
+  );
+}
+
 function Ctrl({
   children,
   onClick,
@@ -462,7 +657,10 @@ function Ctrl({
   return (
     <motion.button
       whileTap={{ scale: 0.88 }}
-      onClick={onClick}
+      onClick={() => {
+        haptic(HAPTIC.tap);
+        onClick();
+      }}
       aria-label={label}
       className={cn(
         "tap grid size-12 place-items-center rounded-full bg-white/8 text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
