@@ -238,7 +238,7 @@ function Session() {
       spokenScript.current = `${index}:${i}`;
       setScriptLine(i);
       speak(exercise.script[i], voice);
-      if (live) haptic(HAPTIC.tick);
+      if (live) haptic(HAPTIC.tap);
     },
     [exercise, index, phase, plan, voice],
   );
