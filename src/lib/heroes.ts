@@ -373,7 +373,7 @@ export const BADGES: BadgeDef[] = [
   { id: "consistency", name: "Consistency King", hint: "Complete 25 missions", test: (s) => s.missions >= 25 },
 ];
 
-export const HERO_DURATIONS = [25, 50];
+export const HERO_DURATIONS = [10, 25, 35, 50];
 
 /** Modes with a locked, non-negotiable duration (minutes). */
 export const FIXED_DURATION: Record<string, number> = {
@@ -384,3 +384,45 @@ export function durationsFor(workoutId: string): number[] {
   const fixed = FIXED_DURATION[workoutId];
   return fixed ? [fixed] : HERO_DURATIONS;
 }
+
+/* ---------------- Hero-driven exercise plans ---------------- */
+
+/** Every hero owns their own discipline set — picking a hero picks their workout. */
+export const HERO_SET: Record<string, HeroExercise[]> = {
+  blaze: HIIT_SET,
+  titan: STRENGTH_SET,
+  shadow: AGILITY_SET,
+  nova: ENDURANCE_SET,
+  aria: FLOW_SET,
+  storm: RHYTHM_SET,
+};
+
+/** Every exercise runs for exactly 30 seconds. */
+export const EXERCISE_SECONDS = 30;
+
+/**
+ * The exercises actually performed: always the selected hero's own moves, so
+ * choosing Aria gives yoga, Storm gives dance, Titan gives strength — whatever
+ * category card was tapped first. Bed / Morning modes keep their special sets
+ * when their native hero is selected.
+ */
+export function exercisesFor(workoutId: string, heroId: string): HeroExercise[] {
+  const base =
+    workoutId === "bed" && heroId === "nova"
+      ? BED_SET
+      : workoutId === "morning-ritual" && heroId === "aria"
+        ? MORNING_SET
+        : (HERO_SET[heroId] ?? WORKOUT_INDEX[workoutId]?.exercises ?? HIIT_SET);
+  return base.map((e) => ({ ...e, seconds: EXERCISE_SECONDS }));
+}
+
+/** Repeat the hero's set in rounds until it fills the chosen duration. */
+export function missionPlan(workoutId: string, heroId: string, mins: number): HeroExercise[] {
+  const base = exercisesFor(workoutId, heroId);
+  const rounds = Math.max(
+    1,
+    Math.round((mins * 60) / (base.length * EXERCISE_SECONDS)),
+  );
+  return Array.from({ length: rounds }, () => base).flat();
+}
+
