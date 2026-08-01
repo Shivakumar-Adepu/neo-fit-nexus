@@ -19,7 +19,9 @@ import {
   X,
 } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
-import { HeroStage } from "@/components/flex/hero-stage";
+import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
+import { useClipHealth } from "@/hooks/use-clip-health";
+
 import {
   BADGES,
   HERO_MAP,
