@@ -19,6 +19,7 @@ import { Route as OnlineRouteImport } from './routes/online'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SessionRouteImport } from './routes/session'
+import { Route as TrackBookingIdRouteImport } from './routes/track.$bookingId'
 import { Route as TrainerDashboardRouteImport } from './routes/trainer/dashboard'
 import { Route as ApiPublicHeroesIndexRouteImport } from './routes/api/public/heroes/index'
 import { Route as ApiPublicHeroesSplatRouteImport } from './routes/api/public/heroes/$'
@@ -73,6 +74,11 @@ const SessionRoute = SessionRouteImport.update({
   path: '/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrackBookingIdRoute = TrackBookingIdRouteImport.update({
+  id: '/track/$bookingId',
+  path: '/track/$bookingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrainerDashboardRoute = TrainerDashboardRouteImport.update({
   id: '/trainer/dashboard',
   path: '/trainer/dashboard',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
   '/api/public/heroes/': typeof ApiPublicHeroesIndexRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
   '/api/public/heroes': typeof ApiPublicHeroesIndexRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
   '/api/public/heroes/': typeof ApiPublicHeroesIndexRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
     | '/api/public/heroes/'
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
     | '/api/public/heroes'
@@ -178,6 +189,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
     | '/api/public/heroes/'
@@ -194,6 +206,7 @@ export interface RootRouteChildren {
   PaymentRoute: typeof PaymentRoute
   ProfileRoute: typeof ProfileRoute
   SessionRoute: typeof SessionRoute
+  TrackBookingIdRoute: typeof TrackBookingIdRoute
   TrainerDashboardRoute: typeof TrainerDashboardRoute
   ApiPublicHeroesSplatRoute: typeof ApiPublicHeroesSplatRoute
   ApiPublicHeroesIndexRoute: typeof ApiPublicHeroesIndexRoute
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/track/$bookingId': {
+      id: '/track/$bookingId'
+      path: '/track/$bookingId'
+      fullPath: '/track/$bookingId'
+      preLoaderRoute: typeof TrackBookingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trainer/dashboard': {
       id: '/trainer/dashboard'
       path: '/trainer/dashboard'
@@ -306,6 +326,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentRoute: PaymentRoute,
   ProfileRoute: ProfileRoute,
   SessionRoute: SessionRoute,
+  TrackBookingIdRoute: TrackBookingIdRoute,
   TrainerDashboardRoute: TrainerDashboardRoute,
   ApiPublicHeroesSplatRoute: ApiPublicHeroesSplatRoute,
   ApiPublicHeroesIndexRoute: ApiPublicHeroesIndexRoute,
