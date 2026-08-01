@@ -1,0 +1,51 @@
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { getBookings, type Booking } from "@/lib/flex-store";
+import { onDispatch } from "@/lib/dispatch";
+import { useSession } from "@/lib/auth";
+import { haptic, HAPTIC } from "@/lib/haptics";
+
+/**
+ * Global booking notifier — keeps both sides of a doorstep booking in sync:
+ *  • Trainer gets an alert the moment a trainee books ("someone booked you").
+ *  • Trainee gets a confirmation the moment the trainer accepts.
+ * Nothing is ever missed: the last seen state is diffed on every dispatch.
+ */
+export function BookingNotifier() {
+  const { session } = useSession();
+  const seen = useRef<Map<string, string> | null>(null);
+  const role = session?.role ?? "trainee";
+
+  useEffect(() => {
+    const snapshot = (list: Booking[]) => new Map(list.map((b) => [b.id, b.status]));
+
+    if (!seen.current) seen.current = snapshot(getBookings());
+
+    const check = () => {
+      const list = getBookings();
+      const prev = seen.current!;
+      for (const b of list) {
+        const before = prev.get(b.id);
+        if (before === b.status) continue;
+        if (!before && b.status === "Pending" && role === "trainer") {
+          haptic(HAPTIC.start);
+          toast.info("New booking request", {
+            description: `A trainee booked you — ${b.date} at ${b.time}. Accept it from your dashboard.`,
+          });
+        }
+        if (before && b.status === "Accepted" && role !== "trainer") {
+          haptic(HAPTIC.complete);
+          toast.success("Trainer accepted your booking", {
+            description: `Confirmed for ${b.date} at ${b.time}. You can track them live now.`,
+          });
+        }
+      }
+      seen.current = snapshot(list);
+    };
+
+    check();
+    return onDispatch(check);
+  }, [role]);
+
+  return null;
+}
