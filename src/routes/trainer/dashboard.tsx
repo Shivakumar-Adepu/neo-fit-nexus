@@ -121,8 +121,8 @@ function JobCard({
     const timer = window.setInterval(() => {
       if (gps) return;
       start = {
-        lat: start.lat + (dest.lat - start.lat) * 0.12,
-        lng: start.lng + (dest.lng - start.lng) * 0.12,
+        lat: start.lat + (dest.lat - start.lat) * 0.06,
+        lng: start.lng + (dest.lng - start.lng) * 0.06,
       };
       setPos(start);
       publishTrainerFeed({
