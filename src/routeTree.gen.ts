@@ -19,6 +19,7 @@ import { Route as OnlineRouteImport } from './routes/online'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SessionRouteImport } from './routes/session'
+import { Route as TrainerDashboardRouteImport } from './routes/trainer/dashboard'
 import { Route as ApiPublicHeroesIndexRouteImport } from './routes/api/public/heroes/index'
 import { Route as ApiPublicHeroesSplatRouteImport } from './routes/api/public/heroes/$'
 
@@ -72,6 +73,11 @@ const SessionRoute = SessionRouteImport.update({
   path: '/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrainerDashboardRoute = TrainerDashboardRouteImport.update({
+  id: '/trainer/dashboard',
+  path: '/trainer/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHeroesIndexRoute = ApiPublicHeroesIndexRouteImport.update({
   id: '/api/public/heroes/',
   path: '/api/public/heroes/',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
   '/api/public/heroes/': typeof ApiPublicHeroesIndexRoute
 }
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
   '/api/public/heroes': typeof ApiPublicHeroesIndexRoute
 }
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
   '/api/public/heroes/': typeof ApiPublicHeroesIndexRoute
 }
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/trainer/dashboard'
     | '/api/public/heroes/$'
     | '/api/public/heroes/'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/trainer/dashboard'
     | '/api/public/heroes/$'
     | '/api/public/heroes'
   id:
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/trainer/dashboard'
     | '/api/public/heroes/$'
     | '/api/public/heroes/'
   fileRoutesById: FileRoutesById
@@ -182,6 +194,7 @@ export interface RootRouteChildren {
   PaymentRoute: typeof PaymentRoute
   ProfileRoute: typeof ProfileRoute
   SessionRoute: typeof SessionRoute
+  TrainerDashboardRoute: typeof TrainerDashboardRoute
   ApiPublicHeroesSplatRoute: typeof ApiPublicHeroesSplatRoute
   ApiPublicHeroesIndexRoute: typeof ApiPublicHeroesIndexRoute
 }
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trainer/dashboard': {
+      id: '/trainer/dashboard'
+      path: '/trainer/dashboard'
+      fullPath: '/trainer/dashboard'
+      preLoaderRoute: typeof TrainerDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/heroes/': {
       id: '/api/public/heroes/'
       path: '/api/public/heroes'
@@ -286,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentRoute: PaymentRoute,
   ProfileRoute: ProfileRoute,
   SessionRoute: SessionRoute,
+  TrainerDashboardRoute: TrainerDashboardRoute,
   ApiPublicHeroesSplatRoute: ApiPublicHeroesSplatRoute,
   ApiPublicHeroesIndexRoute: ApiPublicHeroesIndexRoute,
 }

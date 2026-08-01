@@ -1,0 +1,221 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "motion/react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Loader2, MapPin, Phone, Radio, Star, Timer } from "lucide-react";
+import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
+import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
+import { inr, useHydrated } from "@/lib/flex-store";
+import { haptic } from "@/lib/haptics";
+import {
+  DEFAULT_DEST,
+  bearing,
+  etaMinutes,
+  haversineKm,
+  useLiveBooking,
+  type LatLng,
+} from "@/lib/dispatch";
+
+const LiveMap = lazy(() => import("@/components/flex/live-map"));
+
+export const Route = createFileRoute("/track/$bookingId")({
+  head: () => ({
+    meta: [
+      { title: "Live Trainer Tracking — Flex" },
+      {
+        name: "description",
+        content:
+          "Watch your Flex trainer move toward your door in real time with live ETA, distance and one-tap calling.",
+      },
+      { property: "og:title", content: "Live Trainer Tracking — Flex" },
+      { property: "og:description", content: "Rapido-style live tracking for doorstep training." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Track,
+});
+
+function Track() {
+  const { bookingId } = Route.useParams();
+  const navigate = useNavigate();
+  const hydrated = useHydrated();
+  const { booking, feed } = useLiveBooking(bookingId);
+  const [prev, setPrev] = useState<LatLng | null>(null);
+
+  const dest = booking?.dest ?? DEFAULT_DEST;
+  const trainer = feed?.pos ?? null;
+
+  useEffect(() => {
+    if (trainer) setPrev((p) => (p && p.lat === trainer.lat && p.lng === trainer.lng ? p : trainer));
+  }, [trainer]);
+
+  const km = trainer ? haversineKm(trainer, dest) : null;
+  const heading = useMemo(
+    () => (trainer && prev ? bearing(prev, trainer) : 0),
+    [trainer, prev],
+  );
+  const arrived = km !== null && km < 0.08;
+
+  if (!hydrated) {
+    return (
+      <main className="grid min-h-dvh place-items-center">
+        <Loader2 className="size-6 animate-spin text-crimson" />
+      </main>
+    );
+  }
+
+  if (!booking) {
+    return (
+      <main className="grid min-h-dvh place-items-center px-6 text-center">
+        <div>
+          <h1 className="font-display text-2xl uppercase">Booking not found</h1>
+          <FlexButton className="mt-5" onClick={() => navigate({ to: "/bookings" })}>
+            Back to bookings
+          </FlexButton>
+        </div>
+      </main>
+    );
+  }
+
+  const t = TRAINER_MAP[booking.trainerId];
+  const waiting = booking.status === "Pending";
+
+  return (
+    <main className="relative min-h-dvh">
+      <div className="fixed inset-0">
+        <Suspense
+          fallback={
+            <div className="grid size-full place-items-center bg-black">
+              <Loader2 className="size-6 animate-spin text-crimson" />
+            </div>
+          }
+        >
+          <LiveMap
+            dest={dest}
+            trainer={trainer}
+            heading={heading}
+            trainerName={t?.name ?? "Trainer"}
+          />
+        </Suspense>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-background to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-background via-background/80 to-transparent" />
+      </div>
+
+      <header className="relative z-10 flex items-center gap-3 px-5 pt-6">
+        <button
+          onClick={() => navigate({ to: "/bookings" })}
+          aria-label="Go back"
+          className="tap grid size-11 shrink-0 place-items-center rounded-2xl glass-strong"
+        >
+          <ArrowLeft className="size-5" />
+        </button>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold tracking-[0.2em] text-crimson uppercase">
+            {WORKOUT_MAP[booking.workoutId]?.name} · {inr(booking.total)}
+          </p>
+          <h1 className="truncate font-display text-xl uppercase">Live tracking</h1>
+        </div>
+      </header>
+
+      <div className="relative z-10 mt-[45vh] px-5 pb-8">
+        <AnimatePresence mode="wait">
+          {waiting ? (
+            <motion.div
+              key="wait"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+            >
+              <GlassCard glow className="text-center">
+                <div className="animate-glowpulse mx-auto mb-3 grid size-14 place-items-center rounded-full bg-primary/15 text-crimson">
+                  <Radio className="size-6" />
+                </div>
+                <h2 className="font-display text-2xl uppercase">Finding your trainer</h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Payment confirmed. Your request is broadcasting to certified trainers nearby.
+                </p>
+                <FlexButton
+                  variant="glass"
+                  className="mt-5"
+                  onClick={() => navigate({ to: "/trainer/dashboard" })}
+                >
+                  Open trainer dashboard
+                </FlexButton>
+              </GlassCard>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="live"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 150, damping: 20 }}
+            >
+              <GlassCard glow>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+                      {arrived ? "Arrived" : trainer ? "Arriving in" : "Trainer accepted"}
+                    </p>
+                    <p className="font-display text-4xl text-grad">
+                      {arrived ? "At your door" : km !== null ? `${etaMinutes(km)} min` : "--"}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+                      Distance
+                    </p>
+                    <p className="font-display text-2xl">
+                      {km !== null ? `${km.toFixed(1)} km` : "--"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center gap-3 border-t border-border pt-4">
+                  {t && (
+                    <img
+                      src={t.photo}
+                      alt={t.name}
+                      loading="lazy"
+                      width={512}
+                      height={512}
+                      className="size-14 shrink-0 rounded-2xl object-cover"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-display text-lg uppercase">
+                      {t?.name ?? "Your trainer"}
+                    </h2>
+                    <p className="flex items-center gap-1 text-sm text-muted-foreground">
+                      <Star className="size-3.5 fill-crimson text-crimson" /> {t?.rating} ·{" "}
+                      {t?.speciality}
+                    </p>
+                  </div>
+                  <a
+                    href="tel:+918000000000"
+                    onClick={() => haptic(16)}
+                    aria-label={`Call ${t?.name ?? "trainer"}`}
+                    className="tap grid size-12 shrink-0 place-items-center rounded-2xl grad-red text-primary-foreground"
+                  >
+                    <Phone className="size-5" />
+                  </a>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Chip tone="red">
+                    <Timer className="mr-1 inline size-3" />
+                    {feed?.source === "gps" ? "Live GPS" : trainer ? "Live route" : "Waiting for trip start"}
+                  </Chip>
+                  <Chip>
+                    <MapPin className="mr-1 inline size-3" />
+                    {booking.address.area}
+                  </Chip>
+                  <Chip>{booking.status}</Chip>
+                </div>
+              </GlassCard>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </main>
+  );
+}
