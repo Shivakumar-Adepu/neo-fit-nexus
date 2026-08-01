@@ -13,12 +13,15 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as DoorstepRouteImport } from './routes/doorstep'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as MatchingRouteImport } from './routes/matching'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OnlineRouteImport } from './routes/online'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SessionRouteImport } from './routes/session'
+import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as SignupRoleRouteImport } from './routes/signup.$role'
 import { Route as TrackBookingIdRouteImport } from './routes/track.$bookingId'
 import { Route as TrainerDashboardRouteImport } from './routes/trainer/dashboard'
 import { Route as ApiPublicHeroesIndexRouteImport } from './routes/api/public/heroes/index'
@@ -42,6 +45,11 @@ const DoorstepRoute = DoorstepRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MatchingRoute = MatchingRouteImport.update({
@@ -74,6 +82,16 @@ const SessionRoute = SessionRouteImport.update({
   path: '/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoleRoute = SignupRoleRouteImport.update({
+  id: '/signup/$role',
+  path: '/signup/$role',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrackBookingIdRoute = TrackBookingIdRouteImport.update({
   id: '/track/$bookingId',
   path: '/track/$bookingId',
@@ -100,12 +118,15 @@ export interface FileRoutesByFullPath {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/welcome': typeof WelcomeRoute
+  '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -116,12 +137,15 @@ export interface FileRoutesByTo {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/welcome': typeof WelcomeRoute
+  '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -133,12 +157,15 @@ export interface FileRoutesById {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/welcome': typeof WelcomeRoute
+  '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -151,12 +178,15 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/doorstep'
     | '/home'
+    | '/login'
     | '/matching'
     | '/onboarding'
     | '/online'
     | '/payment'
     | '/profile'
     | '/session'
+    | '/welcome'
+    | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -167,12 +197,15 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/doorstep'
     | '/home'
+    | '/login'
     | '/matching'
     | '/onboarding'
     | '/online'
     | '/payment'
     | '/profile'
     | '/session'
+    | '/welcome'
+    | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -183,12 +216,15 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/doorstep'
     | '/home'
+    | '/login'
     | '/matching'
     | '/onboarding'
     | '/online'
     | '/payment'
     | '/profile'
     | '/session'
+    | '/welcome'
+    | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -200,12 +236,15 @@ export interface RootRouteChildren {
   BookingsRoute: typeof BookingsRoute
   DoorstepRoute: typeof DoorstepRoute
   HomeRoute: typeof HomeRoute
+  LoginRoute: typeof LoginRoute
   MatchingRoute: typeof MatchingRoute
   OnboardingRoute: typeof OnboardingRoute
   OnlineRoute: typeof OnlineRoute
   PaymentRoute: typeof PaymentRoute
   ProfileRoute: typeof ProfileRoute
   SessionRoute: typeof SessionRoute
+  WelcomeRoute: typeof WelcomeRoute
+  SignupRoleRoute: typeof SignupRoleRoute
   TrackBookingIdRoute: typeof TrackBookingIdRoute
   TrainerDashboardRoute: typeof TrainerDashboardRoute
   ApiPublicHeroesSplatRoute: typeof ApiPublicHeroesSplatRoute
@@ -240,6 +279,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/matching': {
@@ -284,6 +330,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup/$role': {
+      id: '/signup/$role'
+      path: '/signup/$role'
+      fullPath: '/signup/$role'
+      preLoaderRoute: typeof SignupRoleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/track/$bookingId': {
       id: '/track/$bookingId'
       path: '/track/$bookingId'
@@ -320,12 +380,15 @@ const rootRouteChildren: RootRouteChildren = {
   BookingsRoute: BookingsRoute,
   DoorstepRoute: DoorstepRoute,
   HomeRoute: HomeRoute,
+  LoginRoute: LoginRoute,
   MatchingRoute: MatchingRoute,
   OnboardingRoute: OnboardingRoute,
   OnlineRoute: OnlineRoute,
   PaymentRoute: PaymentRoute,
   ProfileRoute: ProfileRoute,
   SessionRoute: SessionRoute,
+  WelcomeRoute: WelcomeRoute,
+  SignupRoleRoute: SignupRoleRoute,
   TrackBookingIdRoute: TrackBookingIdRoute,
   TrainerDashboardRoute: TrainerDashboardRoute,
   ApiPublicHeroesSplatRoute: ApiPublicHeroesSplatRoute,
@@ -334,13 +397,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

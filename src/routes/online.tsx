@@ -5,12 +5,14 @@ import { ArrowLeft, ArrowRight, Clock, Flame, Play, Shield, Sparkles, Zap } from
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
 import {
   durationsFor,
+  exercisesFor,
   FIXED_DURATION,
   HERO_WORKOUTS,
   heroForWorkout,
   HEROES,
   rankFor,
 } from "@/lib/heroes";
+
 import { useHeroProgress } from "@/lib/flex-store";
 import { cn } from "@/lib/utils";
 
@@ -213,10 +215,10 @@ function Online() {
 
                 <div>
                   <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-muted-foreground uppercase">
-                    {hero.name} demonstrates every move
+                    {hero.name} demonstrates every move · 30s each
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-2">
-                    {workout?.exercises.map((ex) => (
+                    {exercisesFor(workoutId, hero.id).map((ex) => (
                       <figure key={ex.name} className="w-28 shrink-0">
                         <div className="overflow-hidden rounded-2xl neon-border">
                           <img
@@ -235,6 +237,7 @@ function Online() {
                     ))}
                   </div>
                 </div>
+
 
 
                 <div>

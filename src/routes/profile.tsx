@@ -14,6 +14,7 @@ import {
   Title,
 } from "@/components/flex/ui";
 import { resetApp, trialDaysLeft, useFlex, useHeroProgress } from "@/lib/flex-store";
+import { signOut } from "@/lib/auth";
 import { BADGES, rankFor } from "@/lib/heroes";
 import {
   AlertDialog,
@@ -159,10 +160,15 @@ function Profile() {
           </FlexButton>
           <FlexButton
             variant="ghost"
-            onClick={() => toast("Accounts are coming soon to Flex.")}
+            onClick={() => {
+              signOut();
+              toast.success("Logged out of Flex.");
+              navigate({ to: "/welcome" });
+            }}
           >
             <LogOut className="size-4" /> Logout
           </FlexButton>
+
         </div>
       </Screen>
 

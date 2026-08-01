@@ -31,10 +31,13 @@ import {
   HERO_MAP,
   HERO_WORKOUTS,
   WORKOUT_INDEX,
+  missionPlan,
   rankFor,
   type Hero,
+  type HeroExercise,
   type HeroWorkout,
 } from "@/lib/heroes";
+
 import { completeMission, getHeroProgress, type HeroProgress } from "@/lib/flex-store";
 import { HAPTIC, haptic } from "@/lib/haptics";
 import { useReducedMotionPref } from "@/hooks/use-reduced-motion-pref";
@@ -101,8 +104,14 @@ function Session() {
   const elapsedRef = useRef(0);
   const stageRef = useRef<HTMLElement | null>(null);
 
-  const exercises = workout.exercises;
-  const exercise = exercises[index];
+  // The plan always follows the SELECTED hero's own discipline, repeated in
+  // rounds until it fills the chosen duration.
+  const exercises = useMemo(
+    () => missionPlan(workout.id, hero.id, mins),
+    [workout.id, hero.id, mins],
+  );
+  const exercise = exercises[index] ?? exercises[0];
+
 
   /** Runtime health probe for the current clip URL (404 / network detection). */
   const { health, detail, retry, attempt } = useClipHealth(exercise?.clip);
@@ -174,8 +183,10 @@ function Session() {
     return () => clearInterval(t);
   }, [phase, playing]);
 
-  const totalSeconds = exercises.reduce((a, e) => a + e.seconds, 0);
-  const done = exercises.slice(0, index).reduce((a, e) => a + e.seconds, 0) + elapsed;
+  const totalSeconds = exercises.reduce((a: number, e: HeroExercise) => a + e.seconds, 0);
+  const done =
+    exercises.slice(0, index).reduce((a: number, e: HeroExercise) => a + e.seconds, 0) + elapsed;
+
   const kcal = Math.round((done / 60) * (workout.burn / 45));
 
   const finish = useCallback(() => {
