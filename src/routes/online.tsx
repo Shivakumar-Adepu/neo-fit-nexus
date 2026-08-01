@@ -5,12 +5,14 @@ import { ArrowLeft, ArrowRight, Clock, Flame, Play, Shield, Sparkles, Zap } from
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
 import {
   durationsFor,
+  exercisesFor,
   FIXED_DURATION,
   HERO_WORKOUTS,
   heroForWorkout,
   HEROES,
   rankFor,
 } from "@/lib/heroes";
+
 import { useHeroProgress } from "@/lib/flex-store";
 import { cn } from "@/lib/utils";
 
