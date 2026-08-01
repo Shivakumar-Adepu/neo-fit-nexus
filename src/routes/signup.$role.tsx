@@ -77,8 +77,8 @@ function SignUp() {
     setTeaches((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   }
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
+  function submit(e?: React.FormEvent) {
+    e?.preventDefault();
     if (!valid) {
       toast.error(
         role === "trainer"
@@ -332,7 +332,7 @@ function SignUp() {
           </>
         )}
 
-        <FlexButton type="submit" className={cn(valid && "animate-glowpulse")}>
+        <FlexButton type="button" onClick={() => submit()} className={cn(valid && "animate-glowpulse")}>
           Create account <ArrowRight className="size-4" />
         </FlexButton>
       </form>

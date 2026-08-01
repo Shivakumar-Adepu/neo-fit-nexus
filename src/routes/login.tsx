@@ -31,8 +31,8 @@ function Login() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
+  function submit(e?: React.FormEvent) {
+    e?.preventDefault();
     if (!email.trim() || !password) {
       toast.error("Enter your email and password.");
       return;
@@ -100,7 +100,7 @@ function Login() {
           </div>
         </GlassCard>
 
-        <FlexButton type="submit" disabled={busy} className="animate-glowpulse">
+        <FlexButton type="button" disabled={busy} onClick={() => submit()} className="animate-glowpulse">
           Log in <ArrowRight className="size-4" />
         </FlexButton>
       </form>
