@@ -24,6 +24,7 @@ import {
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
 import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
 import { useClipHealth } from "@/hooks/use-clip-health";
+import { MuscleOverlay } from "@/components/flex/muscle-overlay";
 
 import {
   BADGES,
@@ -594,6 +595,11 @@ function Session() {
           </IconBtn>
         </div>
       </header>
+
+      {/* Targeted muscle map for strength work */}
+      {!isPreview && exercise.muscles && exercise.muscles.length > 0 && (
+        <MuscleOverlay muscles={exercise.muscles} reduced={reduced} />
+      )}
 
       {!isPreview && (
         <>
