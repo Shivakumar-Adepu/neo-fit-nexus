@@ -31,10 +31,13 @@ import {
   HERO_MAP,
   HERO_WORKOUTS,
   WORKOUT_INDEX,
+  missionPlan,
   rankFor,
   type Hero,
+  type HeroExercise,
   type HeroWorkout,
 } from "@/lib/heroes";
+
 import { completeMission, getHeroProgress, type HeroProgress } from "@/lib/flex-store";
 import { HAPTIC, haptic } from "@/lib/haptics";
 import { useReducedMotionPref } from "@/hooks/use-reduced-motion-pref";
