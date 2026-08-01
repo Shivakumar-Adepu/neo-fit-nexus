@@ -183,8 +183,10 @@ function Session() {
     return () => clearInterval(t);
   }, [phase, playing]);
 
-  const totalSeconds = exercises.reduce((a, e) => a + e.seconds, 0);
-  const done = exercises.slice(0, index).reduce((a, e) => a + e.seconds, 0) + elapsed;
+  const totalSeconds = exercises.reduce((a: number, e: HeroExercise) => a + e.seconds, 0);
+  const done =
+    exercises.slice(0, index).reduce((a: number, e: HeroExercise) => a + e.seconds, 0) + elapsed;
+
   const kcal = Math.round((done / 60) * (workout.burn / 45));
 
   const finish = useCallback(() => {
