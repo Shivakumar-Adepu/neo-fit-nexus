@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useEffect } from "react";
 import { Dumbbell } from "lucide-react";
-import { getUser } from "@/lib/flex-store";
+import { getSession } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,7 +28,9 @@ function Splash() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      navigate({ to: getUser() ? "/home" : "/onboarding" });
+      const s = getSession();
+      if (!s) navigate({ to: "/welcome" });
+      else navigate({ to: s.role === "trainer" ? "/trainer/dashboard" : "/home" });
     }, 2200);
     return () => clearTimeout(t);
   }, [navigate]);

@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { BookingNotifier } from "@/components/flex/notify";
 
 
 import appCss from "../styles.css?url";
@@ -136,6 +137,7 @@ function RootComponent() {
           <Outlet />
         </div>
       </div>
+      <BookingNotifier />
       <Toaster position="top-center" richColors theme="dark" />
     </QueryClientProvider>
   );

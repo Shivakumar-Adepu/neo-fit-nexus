@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Dumbbell, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Field, FlexButton, FlexInput, GlassCard, Screen } from "@/components/flex/ui";
-import { homeFor, signUp, type Role } from "@/lib/auth";
+import { signUp, type Role } from "@/lib/auth";
 import type { Gender } from "@/lib/flex-data";
 import { haptic, HAPTIC } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -117,7 +117,7 @@ function SignUp() {
         ? "You're live — booking requests will land on your dashboard."
         : `Welcome to Flex, ${name.trim().split(" ")[0]}!`,
     );
-    navigate({ to: homeFor(role) });
+    navigate({ to: role === "trainer" ? "/trainer/dashboard" : "/home" });
   }
 
   const Icon = role === "trainer" ? Dumbbell : Users;

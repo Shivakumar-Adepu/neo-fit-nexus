@@ -14,6 +14,7 @@ import {
   Title,
 } from "@/components/flex/ui";
 import { resetApp, trialDaysLeft, useFlex, useHeroProgress } from "@/lib/flex-store";
+import { signOut } from "@/lib/auth";
 import { BADGES, rankFor } from "@/lib/heroes";
 import {
   AlertDialog,

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowRight, Eye, EyeOff, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Field, FlexButton, FlexInput, GlassCard, Screen } from "@/components/flex/ui";
-import { homeFor, signIn } from "@/lib/auth";
+import { signIn } from "@/lib/auth";
 import { haptic, HAPTIC } from "@/lib/haptics";
 
 export const Route = createFileRoute("/login")({
@@ -47,7 +47,7 @@ function Login() {
     }
     haptic(HAPTIC.complete);
     toast.success(`Welcome back, ${res.account.name.split(" ")[0]}!`);
-    navigate({ to: homeFor(res.account.role) });
+    navigate({ to: res.account.role === "trainer" ? "/trainer/dashboard" : "/home" });
   }
 
   return (
