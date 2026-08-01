@@ -19,6 +19,7 @@ import { Route as OnlineRouteImport } from './routes/online'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SessionRouteImport } from './routes/session'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as TrackBookingIdRouteImport } from './routes/track.$bookingId'
 import { Route as TrainerDashboardRouteImport } from './routes/trainer/dashboard'
 import { Route as ApiPublicHeroesIndexRouteImport } from './routes/api/public/heroes/index'
@@ -74,6 +75,11 @@ const SessionRoute = SessionRouteImport.update({
   path: '/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrackBookingIdRoute = TrackBookingIdRouteImport.update({
   id: '/track/$bookingId',
   path: '/track/$bookingId',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/welcome': typeof WelcomeRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/welcome': typeof WelcomeRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/payment': typeof PaymentRoute
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
+  '/welcome': typeof WelcomeRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/welcome'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/welcome'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/profile'
     | '/session'
+    | '/welcome'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -206,6 +218,7 @@ export interface RootRouteChildren {
   PaymentRoute: typeof PaymentRoute
   ProfileRoute: typeof ProfileRoute
   SessionRoute: typeof SessionRoute
+  WelcomeRoute: typeof WelcomeRoute
   TrackBookingIdRoute: typeof TrackBookingIdRoute
   TrainerDashboardRoute: typeof TrainerDashboardRoute
   ApiPublicHeroesSplatRoute: typeof ApiPublicHeroesSplatRoute
@@ -284,6 +297,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/track/$bookingId': {
       id: '/track/$bookingId'
       path: '/track/$bookingId'
@@ -326,6 +346,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentRoute: PaymentRoute,
   ProfileRoute: ProfileRoute,
   SessionRoute: SessionRoute,
+  WelcomeRoute: WelcomeRoute,
   TrackBookingIdRoute: TrackBookingIdRoute,
   TrainerDashboardRoute: TrainerDashboardRoute,
   ApiPublicHeroesSplatRoute: ApiPublicHeroesSplatRoute,
