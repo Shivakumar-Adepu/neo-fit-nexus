@@ -1,0 +1,222 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { BellRing, Check, MapPin, Navigation, Radio, Wallet } from "lucide-react";
+import { toast } from "sonner";
+import { Chip, EmptyState, FlexButton, GlassCard, Screen, Title } from "@/components/flex/ui";
+import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
+import { inr, type Booking } from "@/lib/flex-store";
+import { haptic } from "@/lib/haptics";
+import {
+  DEFAULT_DEST,
+  acceptBooking,
+  etaMinutes,
+  haversineKm,
+  offsetKm,
+  publishTrainerFeed,
+  readTrainerFeed,
+  useDispatchBookings,
+  type LatLng,
+} from "@/lib/dispatch";
+
+export const Route = createFileRoute("/trainer/dashboard")({
+  head: () => ({
+    meta: [
+      { title: "Trainer Dashboard — Flex" },
+      {
+        name: "description",
+        content:
+          "Live job feed for Flex trainers: accept doorstep bookings and stream your location to the client.",
+      },
+      { property: "og:title", content: "Trainer Dashboard — Flex" },
+      { property: "og:description", content: "Accept bookings and go live with GPS tracking." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: TrainerDashboard,
+});
+
+function TrainerDashboard() {
+  const bookings = useDispatchBookings();
+  const jobs = bookings.filter((b) => b.status === "Pending" || b.status === "Accepted");
+  const pending = jobs.filter((b) => b.status === "Pending");
+  const seen = useRef<Set<string>>(new Set());
+  const [liveId, setLiveId] = useState<string | null>(null);
+
+  useEffect(() => {
+    pending.forEach((b) => {
+      if (seen.current.has(b.id)) return;
+      seen.current.add(b.id);
+      haptic([12, 40, 12]);
+      toast("New booking request", {
+        description: `${WORKOUT_MAP[b.workoutId]?.name} · ${b.address.area} · ${inr(b.total)}`,
+        icon: <BellRing className="size-4 text-crimson" />,
+      });
+    });
+  }, [pending]);
+
+  return (
+    <Screen>
+      <Title sub="Live requests from riders nearby. Lock a job to start tracking.">
+        Trainer Dashboard
+      </Title>
+
+      <div className="mb-5 flex items-center gap-2">
+        <span className="relative flex size-2.5">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-success/70" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-success" />
+        </span>
+        <p className="text-xs tracking-widest text-muted-foreground uppercase">
+          Online · {pending.length} new request{pending.length === 1 ? "" : "s"}
+        </p>
+      </div>
+
+      {jobs.length === 0 && (
+        <EmptyState
+          icon={<Radio className="size-7" />}
+          title="No active jobs"
+          message="You'll get a live alert here the moment a client completes a UPI payment."
+        />
+      )}
+
+      <div className="space-y-4">
+        <AnimatePresence initial={false}>
+          {jobs.map((b) => (
+            <JobCard
+              key={b.id}
+              booking={b}
+              live={liveId === b.id}
+              onLive={() => setLiveId(b.id)}
+            />
+          ))}
+        </AnimatePresence>
+      </div>
+    </Screen>
+  );
+}
+
+function JobCard({
+  booking,
+  live,
+  onLive,
+}: {
+  booking: Booking;
+  live: boolean;
+  onLive: () => void;
+}) {
+  const dest: LatLng = booking.dest ?? DEFAULT_DEST;
+  const [pos, setPos] = useState<LatLng | null>(() => readTrainerFeed(booking.id)?.pos ?? null);
+  const [gps, setGps] = useState(false);
+
+  useEffect(() => {
+    if (!live) return;
+    let watchId: number | null = null;
+    let start = readTrainerFeed(booking.id)?.pos ?? offsetKm(dest, 0.022, 0.026);
+    setPos(start);
+    publishTrainerFeed({ bookingId: booking.id, pos: start, at: Date.now(), source: "simulated" });
+
+    const timer = window.setInterval(() => {
+      if (gps) return;
+      start = {
+        lat: start.lat + (dest.lat - start.lat) * 0.12,
+        lng: start.lng + (dest.lng - start.lng) * 0.12,
+      };
+      setPos(start);
+      publishTrainerFeed({
+        bookingId: booking.id,
+        pos: start,
+        at: Date.now(),
+        source: "simulated",
+      });
+    }, 2000);
+
+    if ("geolocation" in navigator) {
+      watchId = navigator.geolocation.watchPosition(
+        (p) => {
+          setGps(true);
+          const next = { lat: p.coords.latitude, lng: p.coords.longitude };
+          setPos(next);
+          publishTrainerFeed({ bookingId: booking.id, pos: next, at: Date.now(), source: "gps" });
+        },
+        () => setGps(false),
+        { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 },
+      );
+    }
+    return () => {
+      window.clearInterval(timer);
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    };
+  }, [live, gps, booking.id, dest]);
+
+  const km = pos ? haversineKm(pos, dest) : null;
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+    >
+      <GlassCard glow={booking.status === "Pending"}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="truncate font-display text-xl uppercase">
+              {WORKOUT_MAP[booking.workoutId]?.name}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {booking.date} · {booking.time} · {booking.participants} pax
+            </p>
+          </div>
+          <p className="font-display text-2xl text-grad">{inr(booking.total)}</p>
+        </div>
+
+        <p className="mt-3 flex items-start gap-2 text-sm">
+          <MapPin className="mt-0.5 size-4 shrink-0 text-crimson" />
+          <span className="text-muted-foreground">
+            {booking.address.flat}, {booking.address.area}, {booking.address.city}
+          </span>
+        </p>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Chip tone={booking.status === "Accepted" ? "red" : undefined}>{booking.status}</Chip>
+          <Chip>{TRAINER_MAP[booking.trainerId]?.name ?? "Unassigned"}</Chip>
+          <Chip>
+            <Wallet className="mr-1 inline size-3" /> UPI paid
+          </Chip>
+          {km !== null && <Chip>{km.toFixed(1)} km · {etaMinutes(km)} min</Chip>}
+          {live && <Chip tone="red">{gps ? "GPS live" : "Simulated route"}</Chip>}
+        </div>
+
+        {booking.status === "Pending" ? (
+          <FlexButton
+            className="mt-4 animate-glowpulse"
+            onClick={() => {
+              haptic(18);
+              acceptBooking(booking.id);
+              toast.success("Booking accepted · client notified");
+            }}
+          >
+            <Check className="size-4" /> Accept Booking
+          </FlexButton>
+        ) : live ? (
+          <p className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-success/12 py-3 text-sm font-bold text-success">
+            <Navigation className="size-4" /> Streaming your location
+          </p>
+        ) : (
+          <FlexButton
+            variant="glass"
+            className="mt-4"
+            onClick={() => {
+              haptic(14);
+              onLive();
+              toast.success("You're on the way · live tracking started");
+            }}
+          >
+            <Navigation className="size-4" /> Start trip
+          </FlexButton>
+        )}
+      </GlassCard>
+    </motion.div>
+  );
+}
