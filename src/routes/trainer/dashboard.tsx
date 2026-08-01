@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BellRing, Check, MapPin, Navigation, Radio, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Chip, EmptyState, FlexButton, GlassCard, Screen, Title } from "@/components/flex/ui";
@@ -105,7 +105,9 @@ function JobCard({
   live: boolean;
   onLive: () => void;
 }) {
-  const dest: LatLng = booking.dest ?? DEFAULT_DEST;
+  const destLat = booking.dest?.lat ?? DEFAULT_DEST.lat;
+  const destLng = booking.dest?.lng ?? DEFAULT_DEST.lng;
+  const dest: LatLng = useMemo(() => ({ lat: destLat, lng: destLng }), [destLat, destLng]);
   const [pos, setPos] = useState<LatLng | null>(() => readTrainerFeed(booking.id)?.pos ?? null);
   const [gps, setGps] = useState(false);
 
