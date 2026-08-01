@@ -21,6 +21,7 @@ import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SessionRouteImport } from './routes/session'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as SignupRoleRouteImport } from './routes/signup.$role'
 import { Route as TrackBookingIdRouteImport } from './routes/track.$bookingId'
 import { Route as TrainerDashboardRouteImport } from './routes/trainer/dashboard'
 import { Route as ApiPublicHeroesIndexRouteImport } from './routes/api/public/heroes/index'
@@ -86,6 +87,11 @@ const WelcomeRoute = WelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignupRoleRoute = SignupRoleRouteImport.update({
+  id: '/signup/$role',
+  path: '/signup/$role',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrackBookingIdRoute = TrackBookingIdRouteImport.update({
   id: '/track/$bookingId',
   path: '/track/$bookingId',
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
   '/welcome': typeof WelcomeRoute
+  '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
   '/welcome': typeof WelcomeRoute
+  '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
   '/welcome': typeof WelcomeRoute
+  '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
   '/api/public/heroes/$': typeof ApiPublicHeroesSplatRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/session'
     | '/welcome'
+    | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/session'
     | '/welcome'
+    | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/session'
     | '/welcome'
+    | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
     | '/api/public/heroes/$'
@@ -232,6 +244,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   SessionRoute: typeof SessionRoute
   WelcomeRoute: typeof WelcomeRoute
+  SignupRoleRoute: typeof SignupRoleRoute
   TrackBookingIdRoute: typeof TrackBookingIdRoute
   TrainerDashboardRoute: typeof TrainerDashboardRoute
   ApiPublicHeroesSplatRoute: typeof ApiPublicHeroesSplatRoute
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signup/$role': {
+      id: '/signup/$role'
+      path: '/signup/$role'
+      fullPath: '/signup/$role'
+      preLoaderRoute: typeof SignupRoleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/track/$bookingId': {
       id: '/track/$bookingId'
       path: '/track/$bookingId'
@@ -368,6 +388,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   SessionRoute: SessionRoute,
   WelcomeRoute: WelcomeRoute,
+  SignupRoleRoute: SignupRoleRoute,
   TrackBookingIdRoute: TrackBookingIdRoute,
   TrainerDashboardRoute: TrainerDashboardRoute,
   ApiPublicHeroesSplatRoute: ApiPublicHeroesSplatRoute,
