@@ -1,0 +1,348 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { motion } from "motion/react";
+import { useState } from "react";
+import { ArrowLeft, ArrowRight, Check, Dumbbell, Users } from "lucide-react";
+import { toast } from "sonner";
+import { Field, FlexButton, FlexInput, GlassCard, Screen } from "@/components/flex/ui";
+import { homeFor, signUp, type Role } from "@/lib/auth";
+import type { Gender } from "@/lib/flex-data";
+import { haptic, HAPTIC } from "@/lib/haptics";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/signup/$role")({
+  head: () => ({
+    meta: [
+      { title: "Create Your Flex Account" },
+      {
+        name: "description",
+        content:
+          "Sign up to Flex as a trainer to accept doorstep jobs, or as a trainee to book coaches and train with AI superheroes.",
+      },
+      { property: "og:title", content: "Create Your Flex Account" },
+      { property: "og:description", content: "Join Flex in under a minute — trainer or trainee." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: SignUp,
+});
+
+const TEACHES = [
+  "Yoga",
+  "Strength",
+  "HIIT",
+  "Dance Fitness",
+  "Weight Loss",
+  "Mobility",
+  "Bodyweight",
+  "Post-natal",
+];
+
+const GENDERS: { id: Gender; label: string }[] = [
+  { id: "female", label: "Female" },
+  { id: "male", label: "Male" },
+  { id: "other", label: "Prefer not to say" },
+];
+
+const GOALS = ["Lose weight", "Build muscle", "Stay flexible", "Everyday energy"];
+
+function SignUp() {
+  const { role: raw } = Route.useParams();
+  const role: Role = raw === "trainer" ? "trainer" : "trainee";
+  const navigate = useNavigate();
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  // trainee
+  const [gender, setGender] = useState<Gender | null>(null);
+  const [goal, setGoal] = useState("");
+  // trainer
+  const [teaches, setTeaches] = useState<string[]>([]);
+  const [experience, setExperience] = useState("");
+  const [city, setCity] = useState("");
+  const [fee, setFee] = useState("");
+  const [certification, setCertification] = useState("");
+  const [bio, setBio] = useState("");
+
+  const base = name.trim().length > 1 && /\S+@\S+\.\S+/.test(email) && password.length >= 6;
+  const valid =
+    role === "trainer"
+      ? base && teaches.length > 0 && experience.trim() !== "" && city.trim() !== "" && fee.trim() !== ""
+      : base && !!gender;
+
+  function toggleTeach(t: string) {
+    haptic(HAPTIC.tap);
+    setTeaches((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!valid) {
+      toast.error(
+        role === "trainer"
+          ? "Fill in your details, including what you teach, experience, city and fee."
+          : "Add your name, a valid email, a 6+ character password and pick an option.",
+      );
+      return;
+    }
+    const res = signUp({
+      role,
+      name: name.trim(),
+      email,
+      password,
+      phone: phone.trim() || undefined,
+      gender: role === "trainee" ? gender! : undefined,
+      goal: role === "trainee" ? goal || undefined : undefined,
+      trainer:
+        role === "trainer"
+          ? {
+              teaches,
+              experience: experience.trim(),
+              city: city.trim(),
+              fee: fee.trim(),
+              certification: certification.trim(),
+              bio: bio.trim(),
+            }
+          : undefined,
+    });
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    haptic(HAPTIC.complete);
+    toast.success(
+      role === "trainer"
+        ? "You're live — booking requests will land on your dashboard."
+        : `Welcome to Flex, ${name.trim().split(" ")[0]}!`,
+    );
+    navigate({ to: homeFor(role) });
+  }
+
+  const Icon = role === "trainer" ? Dumbbell : Users;
+
+  return (
+    <Screen>
+      <div className="mb-5 flex items-center gap-3">
+        <Link
+          to="/welcome"
+          aria-label="Go back"
+          className="tap grid size-11 shrink-0 place-items-center rounded-2xl glass"
+        >
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div>
+          <p className="text-[10px] font-bold tracking-[0.25em] text-crimson uppercase">
+            {role === "trainer" ? "Trainer sign-up" : "Trainee sign-up"}
+          </p>
+          <h1 className="font-display text-2xl uppercase">
+            {role === "trainer" ? "Tell us what you coach" : "Your Flex profile"}
+          </h1>
+        </div>
+        <span className="ml-auto grid size-11 place-items-center rounded-2xl grad-red">
+          <Icon className="size-5 text-primary-foreground" />
+        </span>
+      </div>
+
+      <form onSubmit={submit} className="space-y-5">
+        <GlassCard initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+          <Field label="Full name">
+            <FlexInput
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Ananya Rao"
+              className="h-14"
+            />
+          </Field>
+          <div className="mt-4">
+            <Field label="Email">
+              <FlexInput
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@email.com"
+                autoComplete="email"
+                className="h-14"
+              />
+            </Field>
+          </div>
+          <div className="mt-4">
+            <Field label="Phone (optional)">
+              <FlexInput
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 …"
+                inputMode="tel"
+                className="h-14"
+              />
+            </Field>
+          </div>
+          <div className="mt-4">
+            <Field label="Password">
+              <FlexInput
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+                autoComplete="new-password"
+                className="h-14"
+              />
+            </Field>
+          </div>
+        </GlassCard>
+
+        {role === "trainer" ? (
+          <>
+            <GlassCard initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+              <p className="mb-3 text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
+                What do you teach?
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {TEACHES.map((t) => {
+                  const on = teaches.includes(t);
+                  return (
+                    <motion.button
+                      key={t}
+                      type="button"
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => toggleTeach(t)}
+                      aria-pressed={on}
+                      className={cn(
+                        "tap rounded-full px-4 py-2 text-xs font-bold tracking-wide uppercase",
+                        on ? "grad-red text-primary-foreground" : "border border-border text-muted-foreground",
+                      )}
+                    >
+                      {t}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </GlassCard>
+
+            <GlassCard initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+              <Field label="Years of experience">
+                <FlexInput
+                  value={experience}
+                  onChange={(e) => setExperience(e.target.value)}
+                  placeholder="e.g. 5 years"
+                  className="h-14"
+                />
+              </Field>
+              <div className="mt-4">
+                <Field label="City / service area">
+                  <FlexInput
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Hyderabad — Gachibowli"
+                    className="h-14"
+                  />
+                </Field>
+              </div>
+              <div className="mt-4">
+                <Field label="Fee per session (₹)">
+                  <FlexInput
+                    value={fee}
+                    onChange={(e) => setFee(e.target.value)}
+                    placeholder="e.g. 600"
+                    inputMode="numeric"
+                    className="h-14"
+                  />
+                </Field>
+              </div>
+              <div className="mt-4">
+                <Field label="Certification (optional)">
+                  <FlexInput
+                    value={certification}
+                    onChange={(e) => setCertification(e.target.value)}
+                    placeholder="e.g. ACE CPT, RYT-200"
+                    className="h-14"
+                  />
+                </Field>
+              </div>
+              <div className="mt-4">
+                <Field label="Short bio">
+                  <textarea
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    rows={3}
+                    placeholder="How you coach, who you train best…"
+                    className="w-full rounded-2xl border border-border bg-white/[0.03] p-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </Field>
+              </div>
+            </GlassCard>
+          </>
+        ) : (
+          <>
+            <GlassCard initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+              <p className="mb-3 text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
+                Gender
+              </p>
+              <div className="space-y-3">
+                {GENDERS.map((g) => {
+                  const active = gender === g.id;
+                  return (
+                    <motion.button
+                      key={g.id}
+                      type="button"
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setGender(g.id)}
+                      aria-pressed={active}
+                      className={cn(
+                        "tap flex w-full items-center justify-between rounded-2xl px-4 py-4 text-left text-base font-semibold",
+                        active
+                          ? "neon-border bg-primary/15 text-foreground"
+                          : "border border-border bg-white/[0.03] text-muted-foreground",
+                      )}
+                    >
+                      {g.label}
+                      {active && (
+                        <span className="grid size-6 place-items-center rounded-full grad-red">
+                          <Check className="size-3.5 text-primary-foreground" />
+                        </span>
+                      )}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </GlassCard>
+
+            <GlassCard initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+              <p className="mb-3 text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
+                Main goal (optional)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {GOALS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGoal(goal === g ? "" : g)}
+                    aria-pressed={goal === g}
+                    className={cn(
+                      "tap rounded-full px-4 py-2 text-xs font-bold tracking-wide uppercase",
+                      goal === g ? "grad-red text-primary-foreground" : "border border-border text-muted-foreground",
+                    )}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </GlassCard>
+          </>
+        )}
+
+        <FlexButton type="submit" className={cn(valid && "animate-glowpulse")}>
+          Create account <ArrowRight className="size-4" />
+        </FlexButton>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Already on Flex?{" "}
+        <Link to="/login" className="font-bold text-crimson">
+          Log in
+        </Link>
+      </p>
+    </Screen>
+  );
+}

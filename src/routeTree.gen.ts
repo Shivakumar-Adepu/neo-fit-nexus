@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as DoorstepRouteImport } from './routes/doorstep'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as MatchingRouteImport } from './routes/matching'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OnlineRouteImport } from './routes/online'
@@ -43,6 +44,11 @@ const DoorstepRoute = DoorstepRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MatchingRoute = MatchingRouteImport.update({
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/bookings': typeof BookingsRoute
   '/doorstep': typeof DoorstepRoute
   '/home': typeof HomeRoute
+  '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/doorstep'
     | '/home'
+    | '/login'
     | '/matching'
     | '/onboarding'
     | '/online'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/doorstep'
     | '/home'
+    | '/login'
     | '/matching'
     | '/onboarding'
     | '/online'
@@ -194,6 +205,7 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/doorstep'
     | '/home'
+    | '/login'
     | '/matching'
     | '/onboarding'
     | '/online'
@@ -212,6 +224,7 @@ export interface RootRouteChildren {
   BookingsRoute: typeof BookingsRoute
   DoorstepRoute: typeof DoorstepRoute
   HomeRoute: typeof HomeRoute
+  LoginRoute: typeof LoginRoute
   MatchingRoute: typeof MatchingRoute
   OnboardingRoute: typeof OnboardingRoute
   OnlineRoute: typeof OnlineRoute
@@ -253,6 +266,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/matching': {
@@ -340,6 +360,7 @@ const rootRouteChildren: RootRouteChildren = {
   BookingsRoute: BookingsRoute,
   DoorstepRoute: DoorstepRoute,
   HomeRoute: HomeRoute,
+  LoginRoute: LoginRoute,
   MatchingRoute: MatchingRoute,
   OnboardingRoute: OnboardingRoute,
   OnlineRoute: OnlineRoute,
