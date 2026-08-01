@@ -10,6 +10,9 @@ import {
   Minimize2,
   Pause,
   Play,
+  RefreshCw,
+  WifiOff,
+
   Sparkles,
   SkipBack,
   SkipForward,
