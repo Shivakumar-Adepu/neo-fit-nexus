@@ -452,6 +452,9 @@ function Session() {
         playing={isPreview ? true : playing}
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
+        forceFallback={health === "unreachable"}
+        retryKey={attempt}
+        onModeChange={setStageMode}
         onLoopPhase={handleLoopPhase}
       />
 
@@ -465,6 +468,48 @@ function Session() {
         />
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/95" />
+
+      {/* Clip health: degraded-mode notice with an explicit retry */}
+      <AnimatePresence>
+        {degraded && !dismissed && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            className="absolute inset-x-4 top-20 z-30"
+          >
+            <div className="glass-strong flex items-start gap-3 rounded-2xl border border-primary/40 p-4">
+              <WifiOff className="mt-0.5 size-5 shrink-0 text-crimson" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold">Demo clip unavailable</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {detail ?? "The animation couldn't be decoded."} Showing {hero.name}'s pose
+                  preview with tempo cues instead — coaching continues.
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={() => {
+                      haptic(HAPTIC.tap);
+                      retry();
+                    }}
+                    className="tap inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
+                  >
+                    <RefreshCw className={cn("size-3.5", health === "checking" && "animate-spin")} />
+                    Retry
+                  </button>
+                  <button
+                    onClick={() => setDismissed(true)}
+                    className="tap rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-muted-foreground"
+                  >
+                    Continue anyway
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
 
       {/* Holographic scan cue before the exercise starts */}
       <AnimatePresence>
