@@ -101,8 +101,14 @@ function Session() {
   const elapsedRef = useRef(0);
   const stageRef = useRef<HTMLElement | null>(null);
 
-  const exercises = workout.exercises;
-  const exercise = exercises[index];
+  // The plan always follows the SELECTED hero's own discipline, repeated in
+  // rounds until it fills the chosen duration.
+  const exercises = useMemo(
+    () => missionPlan(workout.id, hero.id, mins),
+    [workout.id, hero.id, mins],
+  );
+  const exercise = exercises[index] ?? exercises[0];
+
 
   /** Runtime health probe for the current clip URL (404 / network detection). */
   const { health, detail, retry, attempt } = useClipHealth(exercise?.clip);
