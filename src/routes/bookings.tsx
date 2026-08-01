@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { CalendarClock, MapPin, Repeat, Star } from "lucide-react";
+import { CalendarClock, MapPin, Navigation, Repeat, Star } from "lucide-react";
 import { toast } from "sonner";
 import { BottomNav } from "@/components/flex/bottom-nav";
 import {
@@ -93,7 +93,7 @@ function Bookings() {
                           <h3 className="truncate font-display text-lg uppercase">
                             {workout?.name}
                           </h3>
-                          <Chip tone={b.status === "Upcoming" ? "red" : "green"}>
+                          <Chip tone={b.status === "Completed" ? "green" : "red"}>
                             {b.status}
                           </Chip>
                         </div>
@@ -125,13 +125,28 @@ function Bookings() {
                         >
                           Details
                         </FlexButton>
-                        <FlexButton
-                          size="md"
-                          className="w-auto px-4"
-                          onClick={() => navigate({ to: "/doorstep" })}
-                        >
-                          <Repeat className="size-4" /> Again
-                        </FlexButton>
+                        {b.status === "Pending" || b.status === "Accepted" ? (
+                          <FlexButton
+                            size="md"
+                            className="w-auto px-4"
+                            onClick={() =>
+                              navigate({
+                                to: "/track/$bookingId",
+                                params: { bookingId: b.id },
+                              })
+                            }
+                          >
+                            <Navigation className="size-4" /> Track
+                          </FlexButton>
+                        ) : (
+                          <FlexButton
+                            size="md"
+                            className="w-auto px-4"
+                            onClick={() => navigate({ to: "/doorstep" })}
+                          >
+                            <Repeat className="size-4" /> Again
+                          </FlexButton>
+                        )}
                       </div>
                     </div>
                     <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
