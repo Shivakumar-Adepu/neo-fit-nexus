@@ -6,7 +6,7 @@ import { ArrowLeft, Check, Copy, Loader2, ShieldCheck, Smartphone } from "lucide
 import { toast } from "sonner";
 import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
 import { addBooking, inr } from "@/lib/flex-store";
-import { tap } from "@/lib/haptics";
+import { haptic } from "@/lib/haptics";
 import type { Draft } from "./doorstep";
 import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
 import {
@@ -76,7 +76,7 @@ function Payment() {
   }, [draft, note, ref]);
 
   function openApp(uri: string, name: string) {
-    tap();
+    haptic();
     window.location.href = uri;
     toast.info(`Opening ${name}...`, {
       description: "Complete the payment, then return and tap Payment Done.",
@@ -86,7 +86,7 @@ function Payment() {
   function confirm() {
     if (!draft) return;
     setSubmitting(true);
-    tap();
+    haptic();
     const id = `flx-${Date.now()}`;
     addBooking({
       ...draft,
@@ -203,7 +203,7 @@ function Payment() {
             type="button"
             onClick={() => {
               navigator.clipboard?.writeText(UPI_ID);
-              tap();
+              haptic();
               toast.success("UPI ID copied");
             }}
             className="tap mt-4 flex items-center gap-2 rounded-full glass px-4 py-2 text-sm"
