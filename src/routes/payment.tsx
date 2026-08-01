@@ -99,8 +99,8 @@ function Payment() {
     });
     window.sessionStorage.removeItem("flex.draft");
     setTimeout(() => {
-      toast.success("Payment received · finding your trainer");
-      navigate({ to: "/track/$bookingId", params: { bookingId: id } });
+      toast.success("Payment received · receipt generated");
+      navigate({ to: "/receipt/$bookingId", params: { bookingId: id } });
     }, 1100);
   }
 

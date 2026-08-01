@@ -21,6 +21,7 @@ import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SessionRouteImport } from './routes/session'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as ReceiptBookingIdRouteImport } from './routes/receipt.$bookingId'
 import { Route as SignupRoleRouteImport } from './routes/signup.$role'
 import { Route as TrackBookingIdRouteImport } from './routes/track.$bookingId'
 import { Route as TrainerDashboardRouteImport } from './routes/trainer/dashboard'
@@ -87,6 +88,11 @@ const WelcomeRoute = WelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReceiptBookingIdRoute = ReceiptBookingIdRouteImport.update({
+  id: '/receipt/$bookingId',
+  path: '/receipt/$bookingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignupRoleRoute = SignupRoleRouteImport.update({
   id: '/signup/$role',
   path: '/signup/$role',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
   '/welcome': typeof WelcomeRoute
+  '/receipt/$bookingId': typeof ReceiptBookingIdRoute
   '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
   '/welcome': typeof WelcomeRoute
+  '/receipt/$bookingId': typeof ReceiptBookingIdRoute
   '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/session': typeof SessionRoute
   '/welcome': typeof WelcomeRoute
+  '/receipt/$bookingId': typeof ReceiptBookingIdRoute
   '/signup/$role': typeof SignupRoleRoute
   '/track/$bookingId': typeof TrackBookingIdRoute
   '/trainer/dashboard': typeof TrainerDashboardRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/session'
     | '/welcome'
+    | '/receipt/$bookingId'
     | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/session'
     | '/welcome'
+    | '/receipt/$bookingId'
     | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/session'
     | '/welcome'
+    | '/receipt/$bookingId'
     | '/signup/$role'
     | '/track/$bookingId'
     | '/trainer/dashboard'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   SessionRoute: typeof SessionRoute
   WelcomeRoute: typeof WelcomeRoute
+  ReceiptBookingIdRoute: typeof ReceiptBookingIdRoute
   SignupRoleRoute: typeof SignupRoleRoute
   TrackBookingIdRoute: typeof TrackBookingIdRoute
   TrainerDashboardRoute: typeof TrainerDashboardRoute
@@ -337,6 +350,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/receipt/$bookingId': {
+      id: '/receipt/$bookingId'
+      path: '/receipt/$bookingId'
+      fullPath: '/receipt/$bookingId'
+      preLoaderRoute: typeof ReceiptBookingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signup/$role': {
       id: '/signup/$role'
       path: '/signup/$role'
@@ -388,6 +408,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   SessionRoute: SessionRoute,
   WelcomeRoute: WelcomeRoute,
+  ReceiptBookingIdRoute: ReceiptBookingIdRoute,
   SignupRoleRoute: SignupRoleRoute,
   TrackBookingIdRoute: TrackBookingIdRoute,
   TrainerDashboardRoute: TrainerDashboardRoute,
