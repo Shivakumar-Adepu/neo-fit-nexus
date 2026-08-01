@@ -54,6 +54,7 @@ export function exercisePayload(e: HeroExercise, w: HeroWorkout) {
     videoUrl: e.clip,
     thumbnail: e.img,
     voiceScript: e.script,
+    targetMuscles: e.muscles ?? [],
     durationSeconds: e.seconds,
     loop: e.loop,
     loopDuration: CLIP_LOOP_SECONDS,

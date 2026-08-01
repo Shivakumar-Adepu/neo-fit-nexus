@@ -64,6 +64,20 @@ const ANCHORS: Record<string, number[]> = {
   "Wall Sit Hold": [SETUP, 0.26, 0.54, 0.82],
   "Guardian Cooldown": [SETUP, 0.32, 0.6, 0.88],
 
+  // Nova — bed training
+  "Bed Activation": [SETUP, 0.28, 0.56, 0.84],
+  "Bicycle Kicks": [SETUP, 0.25, PEAK, 0.78],
+  "Stomach Crunches": [SETUP, ECCENTRIC, PEAK, DRIVE],
+  "Bed Wall Press": [SETUP, 0.26, 0.54, 0.82],
+  "Bed Cooldown": [SETUP, 0.32, 0.6, 0.88],
+
+  // Aria — morning ritual
+  "Sunrise Breath": [SETUP, 0.3, 0.62, 0.9],
+  "Cat / Cow Wake-Up": [SETUP, ECCENTRIC, PEAK, 0.84],
+  "Morning Fold": [SETUP, ECCENTRIC, 0.6, 0.88],
+  "Warrior Rise": [SETUP, 0.28, PEAK, 0.84],
+  "Ready Reset": [SETUP, 0.32, 0.64, 0.92],
+
   // Storm — rhythm
   "Beat Warm-Up": [SETUP, 0.25, 0.5, 0.75],
   "Step Touch Combo": [SETUP, 0.25, 0.5, 0.75],

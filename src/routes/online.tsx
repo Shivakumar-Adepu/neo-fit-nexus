@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, Clock, Flame, Play, Shield, Sparkles, Zap } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
 import {
-  HERO_DURATIONS,
+  durationsFor,
+  FIXED_DURATION,
   HERO_WORKOUTS,
   heroForWorkout,
   HEROES,
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/online")({
   component: Online,
 });
 
-const STEPS = ["Select Mission", "Meet Your Hero", "Set Duration"];
+const STEPS = ["Select Workout Type", "Set Duration", "Choose Superhero Trainer"];
 
 function Online() {
   const navigate = useNavigate();
@@ -47,7 +48,9 @@ function Online() {
   const workout = HERO_WORKOUTS.find((x) => x.id === workoutId);
   const hero = heroId ? HEROES.find((h) => h.id === heroId)! : workout ? heroForWorkout(workout.id) : null;
   const rank = rankFor(progress.xp);
-  const canNext = [!!workoutId, !!hero, mins > 0][step];
+  const durations = durationsFor(workoutId);
+  const locked = workoutId ? FIXED_DURATION[workoutId] : undefined;
+  const canNext = [!!workoutId, mins > 0, !!hero][step];
 
   function back() {
     if (step === 0) navigate({ to: "/home" });
@@ -124,6 +127,7 @@ function Online() {
                       onClick={() => {
                         setWorkoutId(x.id);
                         setHeroId(h.id);
+                        setMins(FIXED_DURATION[x.id] ?? 0);
                       }}
                       aria-pressed={active}
                       className={cn(
@@ -161,7 +165,7 @@ function Online() {
               </div>
             )}
 
-            {step === 1 && hero && (
+            {step === 2 && hero && (
               <div className="space-y-4">
                 <motion.div
                   initial={{ opacity: 0, scale: 0.96 }}
@@ -264,9 +268,19 @@ function Online() {
               </div>
             )}
 
-            {step === 2 && (
+            {step === 1 && (
+              <div className="space-y-3">
+                {locked && (
+                  <div className="glass rounded-3xl p-4 text-sm text-muted-foreground">
+                    <span className="font-display text-base uppercase text-foreground">
+                      Morning Ritual is a fixed 10 minute session.
+                    </span>{" "}
+                    Short 25–30 second demonstration cycles keep the routine quick — the 25 and 50
+                    minute options are disabled for this mode.
+                  </div>
+                )}
               <div className="grid grid-cols-2 gap-3">
-                {HERO_DURATIONS.map((m) => {
+                {durations.map((m) => {
                   const active = mins === m;
                   return (
                     <motion.button
@@ -295,6 +309,7 @@ function Online() {
                   );
                 })}
               </div>
+              </div>
             )}
           </motion.div>
         </AnimatePresence>
@@ -304,7 +319,7 @@ function Online() {
         <div className="glass-strong rounded-3xl p-3">
           {step < 2 ? (
             <FlexButton disabled={!canNext} onClick={() => setStep(step + 1)}>
-              {step === 0 ? "Assign Hero" : "Choose Duration"} <ArrowRight className="size-4" />
+              {step === 0 ? "Choose Duration" : "Assign Hero"} <ArrowRight className="size-4" />
             </FlexButton>
           ) : (
             <FlexButton disabled={!canNext} className="animate-glowpulse" onClick={launch}>

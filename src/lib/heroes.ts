@@ -179,6 +179,17 @@ export const HEROES: Hero[] = [
 
 export const HERO_MAP = Object.fromEntries(HEROES.map((h) => [h.id, h])) as Record<string, Hero>;
 
+export type MuscleGroup =
+  | "chest"
+  | "shoulders"
+  | "arms"
+  | "core"
+  | "back"
+  | "glutes"
+  | "quads"
+  | "hamstrings"
+  | "calves";
+
 export type HeroExercise = {
   name: string;
   cue: string;
@@ -192,6 +203,8 @@ export type HeroExercise = {
   loop: boolean;
   /** Short coaching lines spoken in sequence while the movement is demonstrated. */
   script: string[];
+  /** Primary muscle groups lit up by the anatomical overlay (strength work). */
+  muscles?: MuscleGroup[];
 };
 
 export type HeroWorkout = {
@@ -214,12 +227,12 @@ const HIIT_SET: HeroExercise[] = [
 ];
 
 const STRENGTH_SET: HeroExercise[] = [
-  { name: "Iron Warm-Up", cue: "Wake the shoulders and hips", pose: "rotating armored torso", seconds: 30, img: POSE.titanWarmup, clip: CLIP.titanWarmup, loop: true, script: ["Stand tall. Feet under the hips.", "Circle the arms like mine.", "Rotate through the torso.", "Steel is warming."] },
-  { name: "Push-Up Ladder", cue: "Elbows 45°, ribs locked", pose: "bottom of a push-up", seconds: 45, img: POSE.titanPushup, clip: CLIP.titanPushup, loop: true, script: ["Hands under the chest, like this.", "Lower yourself slowly.", "Elbows at forty-five. Ribs locked.", "Press. Excellent."] },
-  { name: "Bodyweight Squats", cue: "Chest tall, knees track toes", pose: "deep squat hold", seconds: 45, img: POSE.titanSquat, clip: CLIP.titanSquat, loop: true, script: ["Feet shoulder width. Watch my knees.", "Sit back and down. Chest tall.", "Drive through the heels.", "Strong. Keep the spine long."] },
-  { name: "Reverse Lunges", cue: "Slow down, drive the heel", pose: "deep lunge, fist clenched", seconds: 45, img: POSE.titanLunge, clip: CLIP.titanLunge, loop: true, script: ["Step back — control the descent.", "Back knee toward the floor.", "Torso upright like mine.", "Switch sides. Good."] },
-  { name: "Plank Hold", cue: "Squeeze glutes, breathe steady", pose: "rigid plank, core glowing", seconds: 45, img: POSE.titanPlank, clip: CLIP.titanPlank, loop: true, script: ["Forearms down. Body in one line.", "Squeeze the glutes. Brace the core.", "Keep your back straight.", "Breathe. Hold with me."] },
-  { name: "Steel Cooldown", cue: "Shake it out, breathe deep", pose: "standing, armor cooling", seconds: 30, img: POSE.titanCool, clip: CLIP.titanCool, loop: true, script: ["Shake out the arms.", "Deep breath in. Slow breath out.", "Roll the shoulders back.", "Discipline delivered."] },
+  { name: "Iron Warm-Up", cue: "Wake the shoulders and hips", pose: "rotating armored torso", seconds: 30, img: POSE.titanWarmup, clip: CLIP.titanWarmup, loop: true, script: ["Stand tall. Feet under the hips.", "Circle the arms like mine.", "Rotate through the torso.", "Steel is warming."], muscles: ["shoulders", "back"] as MuscleGroup[] },
+  { name: "Push-Up Ladder", cue: "Elbows 45°, ribs locked", pose: "bottom of a push-up", seconds: 45, img: POSE.titanPushup, clip: CLIP.titanPushup, loop: true, script: ["Hands under the chest, like this.", "Lower yourself slowly.", "Elbows at forty-five. Ribs locked.", "Press. Excellent."], muscles: ["chest", "shoulders", "arms", "core"] as MuscleGroup[] },
+  { name: "Bodyweight Squats", cue: "Chest tall, knees track toes", pose: "deep squat hold", seconds: 45, img: POSE.titanSquat, clip: CLIP.titanSquat, loop: true, script: ["Feet shoulder width. Watch my knees.", "Sit back and down. Chest tall.", "Drive through the heels.", "Strong. Keep the spine long."], muscles: ["quads", "glutes", "core"] as MuscleGroup[] },
+  { name: "Reverse Lunges", cue: "Slow down, drive the heel", pose: "deep lunge, fist clenched", seconds: 45, img: POSE.titanLunge, clip: CLIP.titanLunge, loop: true, script: ["Step back — control the descent.", "Back knee toward the floor.", "Torso upright like mine.", "Switch sides. Good."], muscles: ["quads", "glutes", "hamstrings"] as MuscleGroup[] },
+  { name: "Plank Hold", cue: "Squeeze glutes, breathe steady", pose: "rigid plank, core glowing", seconds: 45, img: POSE.titanPlank, clip: CLIP.titanPlank, loop: true, script: ["Forearms down. Body in one line.", "Squeeze the glutes. Brace the core.", "Keep your back straight.", "Breathe. Hold with me."], muscles: ["core", "shoulders", "glutes"] as MuscleGroup[] },
+  { name: "Steel Cooldown", cue: "Shake it out, breathe deep", pose: "standing, armor cooling", seconds: 30, img: POSE.titanCool, clip: CLIP.titanCool, loop: true, script: ["Shake out the arms.", "Deep breath in. Slow breath out.", "Roll the shoulders back.", "Discipline delivered."], muscles: ["shoulders", "back"] as MuscleGroup[] },
 ];
 
 const AGILITY_SET: HeroExercise[] = [
@@ -259,6 +272,26 @@ const RHYTHM_SET: HeroExercise[] = [
 ];
 
 
+const BED_SET: HeroExercise[] = [
+  { name: "Bed Activation", cue: "Wake the body without standing up", pose: "seated stretch on the bed", seconds: 30, img: POSE.novaWarmup, clip: CLIP.novaWarmup, loop: true, script: ["Stay in bed. Sit tall with me.", "Big slow arm circles.", "Open through the hips.", "Systems online."] },
+  { name: "Glute Bridges", cue: "Drive through the heels", pose: "bridge on the mattress", seconds: 40, img: POSE.novaBridge, clip: CLIP.novaBridge, loop: true, script: ["On your back. Feet planted.", "Drive the hips up like mine.", "Squeeze at the top. Two seconds.", "Lower slowly. Again."], muscles: ["glutes", "hamstrings", "core"] as MuscleGroup[] },
+  { name: "Bicycle Kicks", cue: "Elbow to opposite knee, slow and controlled", pose: "bicycle crunch on the bed", seconds: 40, img: POSE.novaBicycle, clip: CLIP.novaBicycle, loop: true, script: ["Lie back. Hands light behind the head.", "Knee in, opposite elbow across.", "Extend the other leg long.", "Slow and controlled. Keep cycling."], muscles: ["core", "quads"] as MuscleGroup[] },
+  { name: "Stomach Crunches", cue: "Curl the ribs down, chin off the chest", pose: "crunch on the mattress", seconds: 40, img: POSE.novaCrunch, clip: CLIP.novaCrunch, loop: true, script: ["Knees bent, feet on the bed.", "Curl the shoulders up — ribs to hips.", "Do not pull on the neck.", "Lower with control. Again."], muscles: ["core"] as MuscleGroup[] },
+  { name: "Bed Wall Press", cue: "Press the feet, squeeze the legs", pose: "supine leg press hold", seconds: 35, img: POSE.novaWall, clip: CLIP.novaWall, loop: true, script: ["Press the feet into the mattress.", "Squeeze the thighs.", "Keep breathing steadily.", "Hold with me."], muscles: ["quads", "glutes"] as MuscleGroup[] },
+  { name: "Bed Cooldown", cue: "Slow the breath, soften everything", pose: "reclined recovery", seconds: 30, img: POSE.novaCool, clip: CLIP.novaCool, loop: true, script: ["Lie back and settle.", "Slow the breathing right down.", "Roll the shoulders back.", "Beautifully done."] },
+];
+
+/** Morning Ritual — short 25–30s demonstration cycles for a 10 minute start. */
+const MORNING_SET: HeroExercise[] = [
+  { name: "Sunrise Breath", cue: "Four in, six out", pose: "seated, first light", seconds: 25, img: POSE.ariaBreath, clip: CLIP.ariaBreath, loop: true, script: ["Sit tall. Eyes soft.", "Breathe in for four.", "Out for six.", "Good morning, Hero."] },
+  { name: "Cat / Cow Wake-Up", cue: "Move with the breath", pose: "all fours, spine waving", seconds: 30, img: POSE.ariaCatCow, clip: CLIP.ariaCatCow, loop: true, script: ["Onto all fours with me.", "Inhale, open the chest.", "Exhale, round the spine.", "Wake the whole back."] },
+  { name: "Morning Fold", cue: "Soft knees, heavy head", pose: "standing forward fold", seconds: 25, img: POSE.ariaFold, clip: CLIP.ariaFold, loop: true, script: ["Stand and fold over the legs.", "Let the head hang heavy.", "Release the neck.", "One more breath."] },
+  { name: "Downward Dog", cue: "Long spine, heels heavy", pose: "downward dog at dawn", seconds: 30, img: POSE.ariaDog, clip: CLIP.ariaDog, loop: true, script: ["Hips up and back.", "Press the floor away.", "Let the heels sink.", "Lovely."] },
+  { name: "Warrior Rise", cue: "Front knee stacked, gaze forward", pose: "warrior II, sunrise glow", seconds: 30, img: POSE.ariaWarrior, clip: CLIP.ariaWarrior, loop: true, script: ["Wide stance. Arms out.", "Bend the front knee.", "Gaze past your fingertips.", "Strong start to the day."] },
+  { name: "Ready Reset", cue: "Stand tall, set the intention", pose: "standing calm", seconds: 25, img: POSE.ariaSavasana, clip: CLIP.ariaSavasana, loop: true, script: ["Stand or lie tall.", "One long breath in.", "Set your intention for today.", "Your morning ritual is complete."] },
+];
+
+
 function w(
   id: string,
   name: string,
@@ -280,7 +313,8 @@ export const HERO_WORKOUTS: HeroWorkout[] = [
   w("gym", "Gym Workout", "titan", "High", 400, "Heavy hypertrophy protocol with Titan.", STRENGTH_SET),
   w("emom", "EMOM", "blaze", "Extreme", 430, "Every minute on the minute — no hiding.", HIIT_SET),
   w("stretching", "Stretching", "aria", "Low", 140, "Open every hinge in the body.", FLOW_SET),
-  w("bed", "Bed Workout", "nova", "Low", 160, "Low-impact activation without leaving bed.", ENDURANCE_SET),
+  w("bed", "Bed Training", "nova", "Low", 170, "Low-impact activation without leaving bed — bridges, bicycles and crunches.", BED_SET),
+  w("morning-ritual", "Morning Ritual", "aria", "Low", 90, "A fixed 10 minute wake-up flow with short demonstration cycles.", MORNING_SET),
   w("recovery", "Recovery", "aria", "Low", 130, "Repair mode. Slow, deliberate, healing.", FLOW_SET),
   w("mobility", "Mobility", "shadow", "Medium", 210, "Unlock joints with phantom precision.", AGILITY_SET),
   w("fat-burn", "Fat Burn", "blaze", "High", 410, "Sustained inferno cardio.", HIIT_SET),
@@ -339,4 +373,14 @@ export const BADGES: BadgeDef[] = [
   { id: "consistency", name: "Consistency King", hint: "Complete 25 missions", test: (s) => s.missions >= 25 },
 ];
 
-export const HERO_DURATIONS = [10, 20, 30, 45];
+export const HERO_DURATIONS = [25, 50];
+
+/** Modes with a locked, non-negotiable duration (minutes). */
+export const FIXED_DURATION: Record<string, number> = {
+  "morning-ritual": 10,
+};
+
+export function durationsFor(workoutId: string): number[] {
+  const fixed = FIXED_DURATION[workoutId];
+  return fixed ? [fixed] : HERO_DURATIONS;
+}
