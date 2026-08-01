@@ -34,6 +34,8 @@ import novaBridge from "@/assets/poses/nova-glute-bridge.jpg";
 import novaLunge from "@/assets/poses/nova-step-through-lunge.jpg";
 import novaWall from "@/assets/poses/nova-wall-sit.jpg";
 import novaCool from "@/assets/poses/nova-guardian-cooldown.jpg";
+import novaBicycle from "@/assets/poses/nova-bicycle-kicks.jpg";
+import novaCrunch from "@/assets/poses/nova-stomach-crunch.jpg";
 
 import stormWarmup from "@/assets/poses/storm-beat-warmup.jpg";
 import stormStep from "@/assets/poses/storm-step-touch.jpg";
@@ -73,6 +75,8 @@ export const POSE = {
   novaLunge,
   novaWall,
   novaCool,
+  novaBicycle,
+  novaCrunch,
   stormWarmup,
   stormStep,
   stormGrape,

@@ -34,6 +34,8 @@ import novaBridge from "@/assets/clips/nova-glute-bridge.mp4.asset.json";
 import novaLunge from "@/assets/clips/nova-step-through-lunge.mp4.asset.json";
 import novaWall from "@/assets/clips/nova-wall-sit.mp4.asset.json";
 import novaCool from "@/assets/clips/nova-guardian-cooldown.mp4.asset.json";
+import novaBicycle from "@/assets/clips/nova-bicycle-kicks.mp4.asset.json";
+import novaCrunch from "@/assets/clips/nova-stomach-crunch.mp4.asset.json";
 
 import stormWarmup from "@/assets/clips/storm-beat-warmup.mp4.asset.json";
 import stormStep from "@/assets/clips/storm-step-touch.mp4.asset.json";
@@ -88,6 +90,8 @@ export const CLIP = {
   novaLunge: u(novaLunge),
   novaWall: u(novaWall),
   novaCool: u(novaCool),
+  novaBicycle: u(novaBicycle),
+  novaCrunch: u(novaCrunch),
   stormWarmup: u(stormWarmup),
   stormStep: u(stormStep),
   stormGrape: u(stormGrape),
