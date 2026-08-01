@@ -168,3 +168,30 @@
 @utility animate-floaty {
   animation: floaty 5s ease-in-out infinite;
 }
+
+@keyframes flexping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Leaflet surfaces stay on-brand in the dark theme */
+.leaflet-container {
+  background: #07070a;
+  font-family: inherit;
+}
+.leaflet-tooltip {
+  background: rgba(12, 12, 16, 0.9);
+  border: 1px solid rgba(255, 30, 60, 0.4);
+  color: #fff;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.leaflet-tooltip::before {
+  display: none;
+}

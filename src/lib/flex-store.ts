@@ -5,6 +5,8 @@ import { BADGES } from "./heroes";
 const USER_KEY = "flex.user";
 const BOOKINGS_KEY = "flex.bookings";
 
+export type BookingStatus = "Pending" | "Accepted" | "Upcoming" | "Completed";
+
 export type Booking = {
   id: string;
   mode: "now" | "schedule";
@@ -16,9 +18,14 @@ export type Booking = {
   time: string;
   address: { flat: string; area: string; city: string; landmark: string };
   total: number;
-  status: "Upcoming" | "Completed";
+  status: BookingStatus;
   createdAt: string;
+  acceptedAt?: string;
+  paymentRef?: string;
+  paymentMethod?: string;
+  dest?: { lat: number; lng: number };
 };
+
 
 function read<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;

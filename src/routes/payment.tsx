@@ -1,32 +1,50 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { Check, Navigation, ShieldCheck } from "lucide-react";
-import { FlexButton, GlassCard } from "@/components/flex/ui";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useMemo, useState } from "react";
+import QRCode from "qrcode";
+import { ArrowLeft, Check, Copy, Loader2, ShieldCheck, Smartphone } from "lucide-react";
+import { toast } from "sonner";
+import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
 import { addBooking, inr } from "@/lib/flex-store";
+import { haptic } from "@/lib/haptics";
 import type { Draft } from "./doorstep";
 import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
+import {
+  DEFAULT_DEST,
+  UPI_APPS,
+  UPI_ID,
+  upiAppUri,
+  upiUri,
+  type LatLng,
+} from "@/lib/dispatch";
 
 export const Route = createFileRoute("/payment")({
   head: () => ({
     meta: [
-      { title: "Payment Confirmed — Flex" },
+      { title: "UPI Payment — Flex" },
       {
         name: "description",
-        content: "Your Flex doorstep training session is confirmed and your trainer is on the way.",
+        content:
+          "Pay for your Flex doorstep session instantly with PhonePe, Google Pay, Paytm, BHIM or any UPI QR scan.",
       },
-      { property: "og:title", content: "Payment Confirmed — Flex" },
-      { property: "og:description", content: "Booking confirmed. Track your Flex trainer live." },
+      { property: "og:title", content: "UPI Payment — Flex" },
+      { property: "og:description", content: "Scan the QR or pay directly from your UPI app." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Payment,
 });
 
-const CONFETTI = Array.from({ length: 26 }, (_, i) => i);
-
 function Payment() {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [qr, setQr] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [dest, setDest] = useState<LatLng>(DEFAULT_DEST);
+
+  const ref = useMemo(() => `FLX${Date.now().toString().slice(-9)}`, []);
+  const note = draft ? `Flex ${WORKOUT_MAP[draft.workoutId]?.name ?? "session"}` : "Flex session";
 
   useEffect(() => {
     const raw = window.sessionStorage.getItem("flex.draft");
@@ -34,92 +52,191 @@ function Payment() {
       navigate({ to: "/home" });
       return;
     }
-    const d = JSON.parse(raw) as Draft;
-    setDraft(d);
-    addBooking({
-      ...d,
-      id: `flx-${Date.now()}`,
-      status: "Upcoming",
-      createdAt: new Date().toISOString(),
-    });
+    setDraft(JSON.parse(raw) as Draft);
   }, [navigate]);
 
+  useEffect(() => {
+    if (!("geolocation" in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      (p) => setDest({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => {},
+      { timeout: 8000 },
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!draft) return;
+    QRCode.toDataURL(upiUri(draft.total, note, ref), {
+      margin: 1,
+      width: 512,
+      color: { dark: "#0b0b0d", light: "#ffffff" },
+    })
+      .then(setQr)
+      .catch(() => setQr(""));
+  }, [draft, note, ref]);
+
+  function openApp(uri: string, name: string) {
+    haptic();
+    window.location.href = uri;
+    toast.info(`Opening ${name}...`, {
+      description: "Complete the payment, then return and tap Payment Done.",
+    });
+  }
+
+  function confirm() {
+    if (!draft) return;
+    setSubmitting(true);
+    haptic();
+    const id = `flx-${Date.now()}`;
+    addBooking({
+      ...draft,
+      id,
+      status: "Pending",
+      createdAt: new Date().toISOString(),
+      paymentRef: ref,
+      paymentMethod: "UPI",
+      dest,
+    });
+    window.sessionStorage.removeItem("flex.draft");
+    setTimeout(() => {
+      toast.success("Payment received · finding your trainer");
+      navigate({ to: "/track/$bookingId", params: { bookingId: id } });
+    }, 1100);
+  }
+
+  if (!draft) return null;
+
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 text-center">
-      {CONFETTI.map((i) => (
-        <motion.span
-          key={i}
-          initial={{ y: -60, opacity: 0 }}
-          animate={{ y: 700, opacity: [0, 1, 1, 0], rotate: 360 * (i % 3 ? 1 : -1) }}
-          transition={{ duration: 2.6 + (i % 5) * 0.3, delay: i * 0.05, ease: "easeIn" }}
-          className="pointer-events-none absolute top-0 size-2 rounded-sm"
-          style={{
-            left: `${(i * 37) % 100}%`,
-            background: i % 3 === 0 ? "#FF1E3C" : i % 3 === 1 ? "#ffffff" : "#D90429",
-          }}
-        />
-      ))}
+    <main className="flex min-h-dvh flex-col px-5 pt-6 pb-32">
+      <header className="mb-5 flex items-center gap-3">
+        <button
+          onClick={() => navigate({ to: "/doorstep" })}
+          aria-label="Go back"
+          className="tap grid size-11 shrink-0 place-items-center rounded-2xl glass"
+        >
+          <ArrowLeft className="size-5" />
+        </button>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold tracking-[0.2em] text-crimson uppercase">
+            Secure UPI checkout
+          </p>
+          <h1 className="truncate font-display text-xl uppercase">Pay by UPI</h1>
+        </div>
+      </header>
 
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 220, damping: 14 }}
-        className="grid size-28 place-items-center rounded-full bg-success/15"
-      >
-        <motion.span
-          initial={{ scale: 0.4, opacity: 0 }}
+      <GlassCard glow className="text-center">
+        <p className="text-xs tracking-[0.2em] text-muted-foreground uppercase">Amount payable</p>
+        <motion.p
+          initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.25, type: "spring", stiffness: 260 }}
-          className="grid size-20 place-items-center rounded-full bg-success/25"
+          className="font-display text-5xl text-grad"
         >
-          <Check className="size-11 text-success" strokeWidth={3} />
-        </motion.span>
-      </motion.div>
+          {inr(draft.total)}
+        </motion.p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {WORKOUT_MAP[draft.workoutId]?.name} · {TRAINER_MAP[draft.trainerId]?.name} ·{" "}
+          {draft.date} {draft.time}
+        </p>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <Chip tone="red">Ref {ref}</Chip>
+          <Chip>UPI Direct</Chip>
+        </div>
+      </GlassCard>
 
-      <motion.h1
-        initial={{ y: 16, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.3 }}
-        className="mt-7 font-display text-4xl uppercase"
-      >
-        Booking Completed
-      </motion.h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Payment received. Your session is locked in.
-      </p>
-
-      {draft && (
-        <GlassCard
-          initial={{ y: 24, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="mt-7 w-full text-left"
+      <section className="mt-5">
+        <p className="mb-3 text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
+          Pay from your app
+        </p>
+        <div className="grid grid-cols-4 gap-3">
+          {UPI_APPS.map((app, i) => (
+            <motion.button
+              key={app.id}
+              type="button"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.06 }}
+              whileTap={{ scale: 0.93 }}
+              onClick={() => openApp(upiAppUri(app, draft.total, note, ref), app.name)}
+              className="tap flex flex-col items-center gap-2 rounded-2xl glass p-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span
+                className="grid size-11 place-items-center rounded-xl font-display text-lg text-white"
+                style={{ background: app.tint }}
+              >
+                {app.name[0]}
+              </span>
+              <span className="text-[10px] leading-tight font-semibold">{app.name}</span>
+            </motion.button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => openApp(upiUri(draft.total, note, ref), "your UPI app")}
+          className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-2xl glass px-4 py-3 text-sm font-semibold"
         >
-          <div className="flex items-center justify-between">
-            <div className="min-w-0">
-              <p className="font-display text-xl uppercase">
-                {WORKOUT_MAP[draft.workoutId]?.name}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {TRAINER_MAP[draft.trainerId]?.name} · {draft.date} · {draft.time}
-              </p>
-            </div>
-            <p className="font-display text-2xl text-grad">{inr(draft.total)}</p>
+          <Smartphone className="size-4 text-crimson" /> Any other UPI app
+        </button>
+      </section>
+
+      <section className="mt-6">
+        <p className="mb-3 text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
+          Or scan the QR
+        </p>
+        <GlassCard className="flex flex-col items-center">
+          <div className="relative rounded-3xl bg-white p-3">
+            {qr ? (
+              <img src={qr} alt="UPI payment QR code" width={220} height={220} className="size-52" />
+            ) : (
+              <div className="grid size-52 place-items-center">
+                <Loader2 className="size-6 animate-spin text-black/40" />
+              </div>
+            )}
+            <motion.span
+              aria-hidden
+              initial={{ y: 0 }}
+              animate={{ y: [8, 200, 8] }}
+              transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-none absolute inset-x-3 h-0.5 rounded-full bg-crimson shadow-[0_0_18px_#ff1e3c]"
+            />
           </div>
-          <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="size-4 text-success" /> Secured payment · Refundable up to
-            2 hours before
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(UPI_ID);
+              haptic();
+              toast.success("UPI ID copied");
+            }}
+            className="tap mt-4 flex items-center gap-2 rounded-full glass px-4 py-2 text-sm"
+          >
+            <Copy className="size-3.5 text-crimson" /> {UPI_ID}
+          </button>
+          <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+            <ShieldCheck className="size-4 text-success" /> Amount is locked to this booking
           </p>
         </GlassCard>
-      )}
+      </section>
 
-      <div className="mt-8 w-full space-y-3">
-        <FlexButton className="animate-glowpulse" onClick={() => navigate({ to: "/matching" })}>
-          <Navigation className="size-4" /> Track Trainer
-        </FlexButton>
-        <FlexButton variant="ghost" onClick={() => navigate({ to: "/bookings" })}>
-          View my bookings
-        </FlexButton>
+      <div className="fixed inset-x-0 bottom-0 mx-auto w-full max-w-md px-5 pb-5">
+        <div className="glass-strong rounded-3xl p-3">
+          <AnimatePresence mode="wait">
+            {submitting ? (
+              <motion.div key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <FlexButton disabled>
+                  <Loader2 className="size-4 animate-spin" /> Verifying payment...
+                </FlexButton>
+              </motion.div>
+            ) : (
+              <motion.div key="c" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <FlexButton className="animate-glowpulse" onClick={confirm}>
+                  <Check className="size-4" /> Payment Done
+                </FlexButton>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <p className="mt-2 text-center text-[11px] text-muted-foreground">
+            Tap only after your UPI app confirms the transfer.
+          </p>
+        </div>
       </div>
     </main>
   );
