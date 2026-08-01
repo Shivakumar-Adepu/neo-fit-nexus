@@ -42,7 +42,20 @@ import stormJack from "@/assets/clips/storm-jack-pulse.mp4.asset.json";
 import stormSway from "@/assets/clips/storm-hip-sway.mp4.asset.json";
 import stormCool from "@/assets/clips/storm-cooldown.mp4.asset.json";
 
-const u = (a: { url: string }) => a.url;
+/**
+ * Demonstration clips live on Lovable's asset CDN. The pointer files store a
+ * host-relative path, which only resolves when the app is served from Lovable.
+ * On any other host (Vercel, custom domain, local build) that path 404s and the
+ * hero stops moving — so resolve every clip against an absolute CDN origin.
+ * Override with VITE_ASSET_BASE_URL if the assets are ever re-hosted.
+ */
+const ASSET_BASE = (
+  import.meta.env['VITE_ASSET_BASE_URL'] ?? "https://neo-fit-nexus.lovable.app"
+).replace(/\/$/, "");
+
+const u = (a: { url: string }) =>
+  a.url.startsWith("http") ? a.url : `${ASSET_BASE}${a.url}`;
+
 
 export const CLIP = {
   blazeWarmup: u(blazeWarmup),
