@@ -98,6 +98,14 @@ function Session() {
   const exercises = workout.exercises;
   const exercise = exercises[index];
 
+  /** Runtime health probe for the current clip URL (404 / network detection). */
+  const { health, detail, retry, attempt } = useClipHealth(exercise?.clip);
+  const [stageMode, setStageMode] = useState<StageMode>("loading");
+  const degraded = health === "unreachable" || stageMode === "fallback";
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => setDismissed(false), [exercise?.clip, attempt]);
+
+
   const toggleFullscreen = useCallback(() => {
     haptic(HAPTIC.tap);
     const el = stageRef.current;
