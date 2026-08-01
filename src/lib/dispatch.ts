@@ -3,8 +3,8 @@ import { getBookings, type Booking } from "./flex-store";
 
 /* ---------------- UPI ---------------- */
 
-export const UPI_ID = "flexfitness@upi";
-export const UPI_PAYEE = "Flex Fitness";
+export const UPI_ID = "7569918817-2@ybl";
+export const UPI_PAYEE = "ADEPU SHIVAKUMAR";
 
 export type UpiApp = {
   id: string;
