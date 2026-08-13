@@ -667,6 +667,26 @@ function Session() {
             <Accessibility className="size-5" />
           </IconBtn>
           <IconBtn
+            label={music ? "Mute background music" : "Play background music"}
+            active={music}
+            onClick={() => {
+              haptic(HAPTIC.tap);
+              setMusic((v) => !v);
+            }}
+          >
+            <Music2 className="size-5" />
+          </IconBtn>
+          <IconBtn
+            label={listenOn ? "Disable voice commands" : "Enable voice commands"}
+            active={listenOn && listening}
+            onClick={() => {
+              haptic(HAPTIC.tap);
+              setListenOn((v) => !v);
+            }}
+          >
+            {listenOn ? <Mic className="size-5" /> : <MicOff className="size-5" />}
+          </IconBtn>
+          <IconBtn
             label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
             active={fullscreen}
             onClick={toggleFullscreen}
@@ -678,6 +698,25 @@ function Session() {
           </IconBtn>
         </div>
       </header>
+
+      {/* Voice-command status: what the session is listening for */}
+      <div className="pointer-events-none absolute inset-x-5 top-[4.6rem] z-20 flex justify-end">
+        <span
+          className={cn(
+            "glass rounded-full px-3 py-1.5 text-[10px] tracking-widest uppercase",
+            listenOn && listening ? "text-crimson" : "text-muted-foreground",
+          )}
+        >
+          {!micSupported
+            ? "Voice commands unsupported"
+            : !listenOn
+              ? "Voice commands off"
+              : heard
+                ? `Heard: “${heard}”`
+                : "Say: stop · start · repeat · next"}
+        </span>
+      </div>
+
 
       {/* Targeted muscle map for strength work */}
       {!isPreview && exercise.muscles && exercise.muscles.length > 0 && (
