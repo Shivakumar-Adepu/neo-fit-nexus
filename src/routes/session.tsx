@@ -156,13 +156,36 @@ function Session() {
       navigate({ to: "/online" });
       return;
     }
-    const s = JSON.parse(raw) as { workoutId: string; heroId: string; mins: number };
-    setWorkout(WORKOUT_INDEX[s.workoutId] ?? HERO_WORKOUTS[0]);
-    setHero(HERO_MAP[s.heroId] ?? HERO_MAP.blaze);
-    setMins(s.mins || 20);
+    // Membership is required before any online workout can start.
+    if (!isMember()) {
+      navigate({ to: "/membership" });
+      return;
+    }
+    const s = JSON.parse(raw) as { typeId: string; avatarId: string; mins: number };
+    const type = TYPE_INDEX[s.typeId] ?? ONLINE_TYPES[0];
+    setWorkout(type);
+    setHero(AVATAR_INDEX[s.avatarId] ?? AVATARS[0]);
+    setMins(s.mins || type.fixed || 30);
   }, [navigate]);
 
+  // Workout-specific background music (upbeat vs meditative).
+  useEffect(() => {
+    if (phase !== "live" && phase !== "preview") return;
+    const m = new WorkoutMusic();
+    musicRef.current = m;
+    void m.start(workout.music);
+    return () => {
+      m.stop();
+      musicRef.current = null;
+    };
+  }, [phase === "live" || phase === "preview", workout.music]);
+
+  useEffect(() => {
+    musicRef.current?.setMuted(!music || !playing);
+  }, [music, playing]);
+
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
 
   // Cinematic intro, line by line
   useEffect(() => {
