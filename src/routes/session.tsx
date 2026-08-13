@@ -263,6 +263,38 @@ function Session() {
     goTo(index + 1);
   }, [elapsed, exercise.seconds, exercises.length, finish, goTo, index, phase]);
 
+  /* ---------------------------- VOICE COMMANDS ------------------------------ */
+  // "Please stop now" / "Please start" / "Please repeat the last step" /
+  // "Please move to the next step" — handled live while the session runs.
+  const {
+    listening,
+    supported: micSupported,
+    heard,
+  } = useVoiceCommands(
+    {
+      stop: () => {
+        setPlaying(false);
+        window.speechSynthesis?.cancel();
+        haptic(HAPTIC.tap);
+      },
+      start: () => {
+        setPlaying(true);
+        haptic(HAPTIC.start);
+      },
+      repeat: () => {
+        setPlaying(true);
+        goTo(Math.max(0, index - 1));
+      },
+      next: () => {
+        setPlaying(true);
+        goTo(Math.min(exercises.length - 1, index + 1));
+      },
+    },
+    listenOn && (phase === "live" || phase === "preview"),
+  );
+
+
+
   /* ------------------- VOICE ↔ ANIMATION SYNCHRONISATION -------------------- */
   // Each coaching line is pinned to a movement phase of the looping
   // demonstration (setup, lowering, peak, drive). A line waits for its slot in
