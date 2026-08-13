@@ -72,21 +72,27 @@ type Phase = "intro" | "preview" | "live" | "complete";
 
 const PREVIEW_SECONDS = 4;
 
-function speak(text: string, enabled: boolean, interrupt = false) {
+function speak(
+  text: string,
+  enabled: boolean,
+  interrupt = false,
+  tone?: { pitch: number; rate: number },
+) {
   if (!enabled) return;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   if (interrupt) window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.98;
+  u.rate = tone?.rate ?? 0.98;
+  u.pitch = tone?.pitch ?? 1;
   window.speechSynthesis.speak(u);
 }
 
 function Session() {
   const navigate = useNavigate();
   const { reduced, setReduced } = useReducedMotionPref();
-  const [hero, setHero] = useState<Hero>(HERO_MAP.blaze);
-  const [workout, setWorkout] = useState<HeroWorkout>(HERO_WORKOUTS[0]);
-  const [mins, setMins] = useState(20);
+  const [hero, setHero] = useState<Avatar>(AVATARS[0]);
+  const [workout, setWorkout] = useState<OnlineType>(ONLINE_TYPES[0]);
+  const [mins, setMins] = useState(10);
   const [phase, setPhase] = useState<Phase>("intro");
   const [line, setLine] = useState(0);
   const [index, setIndex] = useState(0);
@@ -94,6 +100,8 @@ function Session() {
   const [countdown, setCountdown] = useState(PREVIEW_SECONDS);
   const [playing, setPlaying] = useState(true);
   const [voice, setVoice] = useState(true);
+  const [music, setMusic] = useState(true);
+  const [listenOn, setListenOn] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   const [scriptLine, setScriptLine] = useState(0);
   const [result, setResult] = useState<{ progress: HeroProgress; newBadges: string[]; xp: number; kcal: number } | null>(
@@ -106,14 +114,18 @@ function Session() {
   const prevPhaseRef = useRef(0);
   const elapsedRef = useRef(0);
   const stageRef = useRef<HTMLElement | null>(null);
+  const musicRef = useRef<WorkoutMusic | null>(null);
 
-  // The plan always follows the SELECTED hero's own discipline, repeated in
-  // rounds until it fills the chosen duration.
+  const tone = { pitch: hero.pitch, rate: hero.rate };
+
+  // Movement sets are authored per workout type and performed by the avatar
+  // the user picked, repeated in rounds to fill the chosen duration.
   const exercises = useMemo(
-    () => missionPlan(workout.id, hero.id, mins),
-    [workout.id, hero.id, mins],
+    () => onlineMissionPlan(workout.id, mins),
+    [workout.id, mins],
   );
   const exercise = exercises[index] ?? exercises[0];
+
 
 
   /** Runtime health probe for the current clip URL (404 / network detection). */
