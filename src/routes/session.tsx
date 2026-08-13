@@ -26,23 +26,26 @@ import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
 import { useClipHealth } from "@/hooks/use-clip-health";
 import { MuscleOverlay } from "@/components/flex/muscle-overlay";
 
+import { BADGES, rankFor, type HeroExercise } from "@/lib/heroes";
 import {
-  BADGES,
-  HERO_MAP,
-  HERO_WORKOUTS,
-  WORKOUT_INDEX,
-  missionPlan,
-  rankFor,
-  type Hero,
-  type HeroExercise,
-  type HeroWorkout,
-} from "@/lib/heroes";
+  AVATAR_INDEX,
+  AVATARS,
+  ONLINE_TYPES,
+  TYPE_INDEX,
+  onlineMissionPlan,
+  type Avatar,
+  type OnlineType,
+} from "@/lib/online-plan";
+import { WorkoutMusic } from "@/lib/workout-music";
+import { useVoiceCommands } from "@/hooks/use-voice-commands";
+import { isMember } from "@/lib/membership";
 
 import { completeMission, getHeroProgress, type HeroProgress } from "@/lib/flex-store";
 import { HAPTIC, haptic } from "@/lib/haptics";
 import { useReducedMotionPref } from "@/hooks/use-reduced-motion-pref";
 import { cn } from "@/lib/utils";
 import { crossedAnchor, cuePlan } from "@/lib/voice-sync";
+
 
 export const Route = createFileRoute("/session")({
   head: () => ({
