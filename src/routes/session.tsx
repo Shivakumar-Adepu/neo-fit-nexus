@@ -178,7 +178,7 @@ function Session() {
       m.stop();
       musicRef.current = null;
     };
-  }, [phase === "live" || phase === "preview", workout.music]);
+  }, [phase, workout.music]);
 
   useEffect(() => {
     musicRef.current?.setMuted(!music || !playing);
@@ -190,17 +190,17 @@ function Session() {
   // Cinematic intro, line by line
   useEffect(() => {
     if (phase !== "intro") return;
-    speak(hero.intro[line], voice);
+    speak(hero.intro[line], voice, false, tone);
     if (line >= hero.intro.length - 1) return;
     const t = setTimeout(() => setLine((l) => l + 1), 2400);
     return () => clearTimeout(t);
-  }, [phase, line, hero, voice]);
+  }, [phase, line, hero, voice, tone.pitch, tone.rate]);
 
   // Holographic pose preview countdown before every exercise
   useEffect(() => {
     if (phase !== "preview") return;
     if (countdown === PREVIEW_SECONDS) {
-      speak(`Next up. ${exercise.name}. ${exercise.cue}.`, voice, true);
+      speak(`Next up. ${exercise.name}. ${exercise.cue}.`, voice, true, tone);
     }
     if (countdown <= 0) {
       haptic(HAPTIC.start);
@@ -235,7 +235,7 @@ function Session() {
     setPlaying(false);
     setPhase("complete");
     haptic(HAPTIC.complete);
-    speak("Mission complete. Congratulations. See you tomorrow, Hero.", voice, true);
+    speak("Workout complete. Great session — see you tomorrow.", voice, true, tone);
   }, [hero.id, kcal, mins, voice, workout.burn]);
 
   const goTo = useCallback(
@@ -332,10 +332,10 @@ function Session() {
       cueRef.current = i + 1;
       spokenScript.current = `${index}:${i}`;
       setScriptLine(i);
-      speak(exercise.script[i], voice);
+      speak(exercise.script[i], voice, false, tone);
       if (live) haptic(HAPTIC.tap);
     },
-    [exercise, index, phase, plan, voice],
+    [exercise, index, phase, plan, voice, tone.pitch, tone.rate],
   );
 
 
