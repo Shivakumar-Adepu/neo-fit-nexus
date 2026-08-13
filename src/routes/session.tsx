@@ -7,7 +7,11 @@ import {
   Flame,
   Heart,
   Maximize2,
+  Mic,
+  MicOff,
   Minimize2,
+  Music2,
+
   Pause,
   Play,
   RefreshCw,
