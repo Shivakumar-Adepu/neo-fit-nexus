@@ -15,6 +15,7 @@ import { Route as DoorstepRouteImport } from './routes/doorstep'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MatchingRouteImport } from './routes/matching'
+import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OnlineRouteImport } from './routes/online'
 import { Route as PaymentRouteImport } from './routes/payment'
@@ -56,6 +57,11 @@ const LoginRoute = LoginRouteImport.update({
 const MatchingRoute = MatchingRouteImport.update({
   id: '/matching',
   path: '/matching',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembershipRoute = MembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
+  '/membership': typeof MembershipRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
+  '/membership': typeof MembershipRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/matching': typeof MatchingRoute
+  '/membership': typeof MembershipRoute
   '/onboarding': typeof OnboardingRoute
   '/online': typeof OnlineRoute
   '/payment': typeof PaymentRoute
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/login'
     | '/matching'
+    | '/membership'
     | '/onboarding'
     | '/online'
     | '/payment'
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/login'
     | '/matching'
+    | '/membership'
     | '/onboarding'
     | '/online'
     | '/payment'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/login'
     | '/matching'
+    | '/membership'
     | '/onboarding'
     | '/online'
     | '/payment'
@@ -250,6 +262,7 @@ export interface RootRouteChildren {
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
   MatchingRoute: typeof MatchingRoute
+  MembershipRoute: typeof MembershipRoute
   OnboardingRoute: typeof OnboardingRoute
   OnlineRoute: typeof OnlineRoute
   PaymentRoute: typeof PaymentRoute
@@ -306,6 +319,13 @@ declare module '@tanstack/react-router' {
       path: '/matching'
       fullPath: '/matching'
       preLoaderRoute: typeof MatchingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membership': {
+      id: '/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof MembershipRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -402,6 +422,7 @@ const rootRouteChildren: RootRouteChildren = {
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
   MatchingRoute: MatchingRoute,
+  MembershipRoute: MembershipRoute,
   OnboardingRoute: OnboardingRoute,
   OnlineRoute: OnlineRoute,
   PaymentRoute: PaymentRoute,
@@ -418,3 +439,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

@@ -7,7 +7,11 @@ import {
   Flame,
   Heart,
   Maximize2,
+  Mic,
+  MicOff,
   Minimize2,
+  Music2,
+
   Pause,
   Play,
   RefreshCw,
@@ -26,23 +30,26 @@ import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
 import { useClipHealth } from "@/hooks/use-clip-health";
 import { MuscleOverlay } from "@/components/flex/muscle-overlay";
 
+import { BADGES, rankFor, type HeroExercise } from "@/lib/heroes";
 import {
-  BADGES,
-  HERO_MAP,
-  HERO_WORKOUTS,
-  WORKOUT_INDEX,
-  missionPlan,
-  rankFor,
-  type Hero,
-  type HeroExercise,
-  type HeroWorkout,
-} from "@/lib/heroes";
+  AVATAR_INDEX,
+  AVATARS,
+  ONLINE_TYPES,
+  TYPE_INDEX,
+  onlineMissionPlan,
+  type Avatar,
+  type OnlineType,
+} from "@/lib/online-plan";
+import { WorkoutMusic } from "@/lib/workout-music";
+import { useVoiceCommands } from "@/hooks/use-voice-commands";
+import { isMember } from "@/lib/membership";
 
 import { completeMission, getHeroProgress, type HeroProgress } from "@/lib/flex-store";
 import { HAPTIC, haptic } from "@/lib/haptics";
 import { useReducedMotionPref } from "@/hooks/use-reduced-motion-pref";
 import { cn } from "@/lib/utils";
 import { crossedAnchor, cuePlan } from "@/lib/voice-sync";
+
 
 export const Route = createFileRoute("/session")({
   head: () => ({
@@ -69,21 +76,27 @@ type Phase = "intro" | "preview" | "live" | "complete";
 
 const PREVIEW_SECONDS = 4;
 
-function speak(text: string, enabled: boolean, interrupt = false) {
+function speak(
+  text: string,
+  enabled: boolean,
+  interrupt = false,
+  tone?: { pitch: number; rate: number },
+) {
   if (!enabled) return;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   if (interrupt) window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.98;
+  u.rate = tone?.rate ?? 0.98;
+  u.pitch = tone?.pitch ?? 1;
   window.speechSynthesis.speak(u);
 }
 
 function Session() {
   const navigate = useNavigate();
   const { reduced, setReduced } = useReducedMotionPref();
-  const [hero, setHero] = useState<Hero>(HERO_MAP.blaze);
-  const [workout, setWorkout] = useState<HeroWorkout>(HERO_WORKOUTS[0]);
-  const [mins, setMins] = useState(20);
+  const [hero, setHero] = useState<Avatar>(AVATARS[0]);
+  const [workout, setWorkout] = useState<OnlineType>(ONLINE_TYPES[0]);
+  const [mins, setMins] = useState(10);
   const [phase, setPhase] = useState<Phase>("intro");
   const [line, setLine] = useState(0);
   const [index, setIndex] = useState(0);
@@ -91,6 +104,8 @@ function Session() {
   const [countdown, setCountdown] = useState(PREVIEW_SECONDS);
   const [playing, setPlaying] = useState(true);
   const [voice, setVoice] = useState(true);
+  const [music, setMusic] = useState(true);
+  const [listenOn, setListenOn] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   const [scriptLine, setScriptLine] = useState(0);
   const [result, setResult] = useState<{ progress: HeroProgress; newBadges: string[]; xp: number; kcal: number } | null>(
@@ -103,14 +118,18 @@ function Session() {
   const prevPhaseRef = useRef(0);
   const elapsedRef = useRef(0);
   const stageRef = useRef<HTMLElement | null>(null);
+  const musicRef = useRef<WorkoutMusic | null>(null);
 
-  // The plan always follows the SELECTED hero's own discipline, repeated in
-  // rounds until it fills the chosen duration.
+  const tone = { pitch: hero.pitch, rate: hero.rate };
+
+  // Movement sets are authored per workout type and performed by the avatar
+  // the user picked, repeated in rounds to fill the chosen duration.
   const exercises = useMemo(
-    () => missionPlan(workout.id, hero.id, mins),
-    [workout.id, hero.id, mins],
+    () => onlineMissionPlan(workout.id, mins),
+    [workout.id, mins],
   );
   const exercise = exercises[index] ?? exercises[0];
+
 
 
   /** Runtime health probe for the current clip URL (404 / network detection). */
@@ -141,28 +160,53 @@ function Session() {
       navigate({ to: "/online" });
       return;
     }
-    const s = JSON.parse(raw) as { workoutId: string; heroId: string; mins: number };
-    setWorkout(WORKOUT_INDEX[s.workoutId] ?? HERO_WORKOUTS[0]);
-    setHero(HERO_MAP[s.heroId] ?? HERO_MAP.blaze);
-    setMins(s.mins || 20);
+    // Membership is required before any online workout can start.
+    if (!isMember()) {
+      navigate({ to: "/membership" });
+      return;
+    }
+    const s = JSON.parse(raw) as { typeId: string; avatarId: string; mins: number };
+    const type = TYPE_INDEX[s.typeId] ?? ONLINE_TYPES[0];
+    setWorkout(type);
+    setHero(AVATAR_INDEX[s.avatarId] ?? AVATARS[0]);
+    setMins(s.mins || type.fixed || 30);
   }, [navigate]);
 
+  // Workout-specific background music (upbeat vs meditative).
+  const sessionRunning = phase === "live" || phase === "preview";
+  useEffect(() => {
+    if (!sessionRunning) return;
+    const m = new WorkoutMusic();
+    musicRef.current = m;
+    void m.start(workout.music);
+    return () => {
+      m.stop();
+      musicRef.current = null;
+    };
+  }, [sessionRunning, workout.music]);
+
+  useEffect(() => {
+    musicRef.current?.setMuted(!music || !playing);
+  }, [music, playing]);
+
+
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
 
   // Cinematic intro, line by line
   useEffect(() => {
     if (phase !== "intro") return;
-    speak(hero.intro[line], voice);
+    speak(hero.intro[line], voice, false, tone);
     if (line >= hero.intro.length - 1) return;
     const t = setTimeout(() => setLine((l) => l + 1), 2400);
     return () => clearTimeout(t);
-  }, [phase, line, hero, voice]);
+  }, [phase, line, hero, voice, tone.pitch, tone.rate]);
 
   // Holographic pose preview countdown before every exercise
   useEffect(() => {
     if (phase !== "preview") return;
     if (countdown === PREVIEW_SECONDS) {
-      speak(`Next up. ${exercise.name}. ${exercise.cue}.`, voice, true);
+      speak(`Next up. ${exercise.name}. ${exercise.cue}.`, voice, true, tone);
     }
     if (countdown <= 0) {
       haptic(HAPTIC.start);
@@ -197,7 +241,7 @@ function Session() {
     setPlaying(false);
     setPhase("complete");
     haptic(HAPTIC.complete);
-    speak("Mission complete. Congratulations. See you tomorrow, Hero.", voice, true);
+    speak("Workout complete. Great session — see you tomorrow.", voice, true, tone);
   }, [hero.id, kcal, mins, voice, workout.burn]);
 
   const goTo = useCallback(
@@ -224,6 +268,38 @@ function Session() {
     }
     goTo(index + 1);
   }, [elapsed, exercise.seconds, exercises.length, finish, goTo, index, phase]);
+
+  /* ---------------------------- VOICE COMMANDS ------------------------------ */
+  // "Please stop now" / "Please start" / "Please repeat the last step" /
+  // "Please move to the next step" — handled live while the session runs.
+  const {
+    listening,
+    supported: micSupported,
+    heard,
+  } = useVoiceCommands(
+    {
+      stop: () => {
+        setPlaying(false);
+        window.speechSynthesis?.cancel();
+        haptic(HAPTIC.tap);
+      },
+      start: () => {
+        setPlaying(true);
+        haptic(HAPTIC.start);
+      },
+      repeat: () => {
+        setPlaying(true);
+        goTo(Math.max(0, index - 1));
+      },
+      next: () => {
+        setPlaying(true);
+        goTo(Math.min(exercises.length - 1, index + 1));
+      },
+    },
+    listenOn && (phase === "live" || phase === "preview"),
+  );
+
+
 
   /* ------------------- VOICE ↔ ANIMATION SYNCHRONISATION -------------------- */
   // Each coaching line is pinned to a movement phase of the looping
@@ -262,10 +338,10 @@ function Session() {
       cueRef.current = i + 1;
       spokenScript.current = `${index}:${i}`;
       setScriptLine(i);
-      speak(exercise.script[i], voice);
+      speak(exercise.script[i], voice, false, tone);
       if (live) haptic(HAPTIC.tap);
     },
-    [exercise, index, phase, plan, voice],
+    [exercise, index, phase, plan, voice, tone.pitch, tone.rate],
   );
 
 
@@ -595,6 +671,26 @@ function Session() {
             <Accessibility className="size-5" />
           </IconBtn>
           <IconBtn
+            label={music ? "Mute background music" : "Play background music"}
+            active={music}
+            onClick={() => {
+              haptic(HAPTIC.tap);
+              setMusic((v) => !v);
+            }}
+          >
+            <Music2 className="size-5" />
+          </IconBtn>
+          <IconBtn
+            label={listenOn ? "Disable voice commands" : "Enable voice commands"}
+            active={listenOn && listening}
+            onClick={() => {
+              haptic(HAPTIC.tap);
+              setListenOn((v) => !v);
+            }}
+          >
+            {listenOn ? <Mic className="size-5" /> : <MicOff className="size-5" />}
+          </IconBtn>
+          <IconBtn
             label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
             active={fullscreen}
             onClick={toggleFullscreen}
@@ -606,6 +702,25 @@ function Session() {
           </IconBtn>
         </div>
       </header>
+
+      {/* Voice-command status: what the session is listening for */}
+      <div className="pointer-events-none absolute inset-x-5 top-[4.6rem] z-20 flex justify-end">
+        <span
+          className={cn(
+            "glass rounded-full px-3 py-1.5 text-[10px] tracking-widest uppercase",
+            listenOn && listening ? "text-crimson" : "text-muted-foreground",
+          )}
+        >
+          {!micSupported
+            ? "Voice commands unsupported"
+            : !listenOn
+              ? "Voice commands off"
+              : heard
+                ? `Heard: “${heard}”`
+                : "Say: stop · start · repeat · next"}
+        </span>
+      </div>
+
 
       {/* Targeted muscle map for strength work */}
       {!isPreview && exercise.muscles && exercise.muscles.length > 0 && (
