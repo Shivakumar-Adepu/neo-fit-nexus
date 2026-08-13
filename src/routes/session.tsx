@@ -169,8 +169,9 @@ function Session() {
   }, [navigate]);
 
   // Workout-specific background music (upbeat vs meditative).
+  const sessionRunning = phase === "live" || phase === "preview";
   useEffect(() => {
-    if (phase !== "live" && phase !== "preview") return;
+    if (!sessionRunning) return;
     const m = new WorkoutMusic();
     musicRef.current = m;
     void m.start(workout.music);
@@ -178,11 +179,12 @@ function Session() {
       m.stop();
       musicRef.current = null;
     };
-  }, [phase, workout.music]);
+  }, [sessionRunning, workout.music]);
 
   useEffect(() => {
     musicRef.current?.setMuted(!music || !playing);
   }, [music, playing]);
+
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
