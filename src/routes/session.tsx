@@ -5,7 +5,7 @@ import {
   Accessibility,
   Award,
   Flame,
-  Heart,
+  
   Maximize2,
   Mic,
   MicOff,
@@ -44,7 +44,7 @@ import { WorkoutMusic } from "@/lib/workout-music";
 import { useVoiceCommands } from "@/hooks/use-voice-commands";
 import { isMember } from "@/lib/membership";
 
-import { completeMission, getHeroProgress, type HeroProgress } from "@/lib/flex-store";
+import { completeMission, type HeroProgress } from "@/lib/flex-store";
 import { HAPTIC, haptic } from "@/lib/haptics";
 import { useReducedMotionPref } from "@/hooks/use-reduced-motion-pref";
 import { cn } from "@/lib/utils";
@@ -108,6 +108,9 @@ function Session() {
   const [listenOn, setListenOn] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   const [scriptLine, setScriptLine] = useState(0);
+  /** Focus mode: chrome fades away so only the workout is visible. */
+  const [chrome, setChrome] = useState(true);
+  const chromeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [result, setResult] = useState<{ progress: HeroProgress; newBadges: string[]; xp: number; kcal: number } | null>(
     null,
   );
@@ -298,6 +301,25 @@ function Session() {
     },
     listenOn && (phase === "live" || phase === "preview"),
   );
+
+  /** Any touch/mouse/key wakes the controls, then they fade again. */
+  const wake = useCallback(() => {
+    setChrome(true);
+    if (chromeTimer.current) clearTimeout(chromeTimer.current);
+    chromeTimer.current = setTimeout(() => setChrome(false), 3200);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "live" || !playing) {
+      if (chromeTimer.current) clearTimeout(chromeTimer.current);
+      setChrome(true);
+      return;
+    }
+    wake();
+    return () => {
+      if (chromeTimer.current) clearTimeout(chromeTimer.current);
+    };
+  }, [phase, playing, index, wake]);
 
 
 
@@ -534,7 +556,13 @@ function Session() {
   const isPreview = phase === "preview";
 
   return (
-    <main ref={stageRef} className="relative min-h-dvh overflow-hidden bg-black">
+    <main
+      ref={stageRef}
+      onPointerDown={wake}
+      onMouseMove={wake}
+      onKeyDown={wake}
+      className="relative min-h-dvh overflow-hidden bg-black"
+    >
       {/* The hero fills the screen and physically performs the current movement */}
       <HeroStage
         clip={exercise.clip}
@@ -558,16 +586,20 @@ function Session() {
           className={cn("absolute inset-0 bg-gradient-to-t", hero.aura)}
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/95" />
+      <motion.div
+        animate={{ opacity: chrome || isPreview ? 1 : 0.35 }}
+        transition={{ duration: 0.4 }}
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/90"
+      />
 
       {/* Clip health: degraded-mode notice with an explicit retry */}
       <AnimatePresence>
-        {degraded && !dismissed && (
+        {degraded && !dismissed && (chrome || isPreview) && (
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="absolute inset-x-4 top-20 z-30"
+            className="absolute inset-x-4 top-24 z-30"
           >
             <div className="glass-strong flex items-start gap-3 rounded-2xl border border-primary/40 p-4">
               <WifiOff className="mt-0.5 size-5 shrink-0 text-crimson" />
@@ -650,16 +682,21 @@ function Session() {
         )}
       </AnimatePresence>
 
-      <header className="relative flex items-start justify-between px-5 pt-6">
-        <div>
-          <p className="text-[10px] font-bold tracking-[0.25em] text-crimson uppercase">
-            {workout.name} · {hero.name}
-          </p>
-          <h1 className="mt-1 font-display text-2xl uppercase">
-            {isPreview ? "Get Ready" : "Mission Live"}
+      <motion.header
+        animate={{ opacity: chrome ? 1 : 0, y: chrome ? 0 : -16 }}
+        transition={{ duration: 0.28 }}
+        style={{ pointerEvents: chrome ? "auto" : "none" }}
+        className="relative z-20 flex items-start justify-between px-5 pt-6"
+      >
+        <div className="min-w-0 pt-1.5 pr-2">
+          <h1 className="truncate font-display text-base uppercase">
+            {isPreview ? "Get Ready" : workout.name}
           </h1>
+          <p className="truncate text-[10px] font-bold tracking-[0.2em] text-crimson uppercase">
+            {hero.name}
+          </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-1.5">
           <IconBtn
             label={reduced ? "Enable animations" : "Reduce motion"}
             active={reduced}
@@ -701,25 +738,34 @@ function Session() {
             <X className="size-5" />
           </IconBtn>
         </div>
-      </header>
+      </motion.header>
 
-      {/* Voice-command status: what the session is listening for */}
-      <div className="pointer-events-none absolute inset-x-5 top-[4.6rem] z-20 flex justify-end">
-        <span
-          className={cn(
-            "glass rounded-full px-3 py-1.5 text-[10px] tracking-widest uppercase",
-            listenOn && listening ? "text-crimson" : "text-muted-foreground",
-          )}
-        >
-          {!micSupported
-            ? "Voice commands unsupported"
-            : !listenOn
-              ? "Voice commands off"
-              : heard
-                ? `Heard: “${heard}”`
-                : "Say: stop · start · repeat · next"}
-        </span>
-      </div>
+      {/* Voice-command status — only while the controls are showing, or on a hit */}
+      <AnimatePresence>
+        {(chrome || heard) && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="pointer-events-none absolute inset-x-5 top-[4.6rem] z-20 flex justify-end"
+          >
+            <span
+              className={cn(
+                "glass rounded-full px-3 py-1.5 text-[10px] tracking-widest uppercase",
+                listenOn && listening ? "text-crimson" : "text-muted-foreground",
+              )}
+            >
+              {!micSupported
+                ? "Voice off"
+                : !listenOn
+                  ? "Voice off"
+                  : heard
+                    ? `“${heard}”`
+                    : "Stop · Start · Repeat · Next"}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
 
       {/* Targeted muscle map for strength work */}
@@ -728,7 +774,11 @@ function Session() {
       )}
 
       {!isPreview && (
-        <>
+        <motion.div
+          animate={{ opacity: chrome ? 1 : 0 }}
+          transition={{ duration: 0.28 }}
+          className="pointer-events-none"
+        >
           {/* Synced coaching subtitle */}
           <AnimatePresence mode="wait">
             <motion.div
@@ -736,50 +786,45 @@ function Session() {
               initial={{ opacity: 0, y: reduced ? 0 : -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="glass-strong absolute top-24 right-5 left-5 rounded-2xl px-4 py-3 text-sm"
+              className="absolute top-24 right-5 left-5 text-center text-sm font-medium text-foreground/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
             >
-              <span className="text-crimson">{hero.name}:</span> “{exercise.script[scriptLine]}”
+              “{exercise.script[scriptLine]}”
             </motion.div>
           </AnimatePresence>
 
-          <div className="absolute right-5 bottom-44 left-5">
+          <div className="absolute right-5 bottom-32 left-5">
             <AnimatePresence mode="wait">
               <motion.div
                 key={exercise.name}
                 initial={{ opacity: 0, y: reduced ? 0 : 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: reduced ? 0 : -16 }}
-                className="mb-4"
+                className="mb-3 flex items-end justify-between gap-4"
               >
-                <h2 className="font-display text-4xl leading-none uppercase">{exercise.name}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{exercise.cue}</p>
+                <div className="min-w-0">
+                  <h2 className="font-display text-3xl leading-none uppercase">{exercise.name}</h2>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">{exercise.cue}</p>
+                </div>
+                <span className="font-display text-4xl leading-none tabular-nums text-crimson">
+                  {Math.max(0, exercise.seconds - elapsed)}
+                </span>
               </motion.div>
             </AnimatePresence>
 
-            <div className="mb-3 flex items-center gap-4 text-sm">
-              <span className="font-display text-3xl tabular-nums">
-                {Math.max(0, exercise.seconds - elapsed)}s
-              </span>
-              <span className="flex items-center gap-1 text-muted-foreground">
-                <Flame className="size-4 text-crimson" /> {kcal} kcal
-              </span>
-              <motion.span
-                animate={reduced ? undefined : { scale: [1, 1.25, 1] }}
-                transition={{ duration: 0.9, repeat: Infinity }}
-                className="flex items-center gap-1 text-muted-foreground"
-              >
-                <Heart className="size-4 fill-crimson text-crimson" /> 138
-              </motion.span>
-            </div>
             <ProgressBar value={(done / totalSeconds) * 100} />
-            <p className="mt-2 text-[11px] tracking-widest text-muted-foreground uppercase">
-              Exercise {index + 1} of {exercises.length} · {getHeroProgress().streak}-day streak
+            <p className="mt-2 text-[10px] tracking-widest text-muted-foreground uppercase">
+              {index + 1}/{exercises.length} · {kcal} kcal
             </p>
           </div>
-        </>
+        </motion.div>
       )}
 
-      <div className="absolute right-5 bottom-6 left-5">
+      <motion.div
+        animate={{ opacity: chrome ? 1 : 0, y: chrome ? 0 : 24 }}
+        transition={{ duration: 0.28 }}
+        style={{ pointerEvents: chrome ? "auto" : "none" }}
+        className="absolute right-5 bottom-6 left-5"
+      >
         <div className="glass-strong flex items-center justify-between rounded-full p-3">
           <Ctrl label="Previous exercise" onClick={() => goTo(Math.max(0, index - 1))}>
             <SkipBack className="size-5" />
@@ -821,7 +866,29 @@ function Session() {
             <Trophy className="size-5" />
           </Ctrl>
         </div>
-      </div>
+      </motion.div>
+
+      {/* Minimal always-on HUD — visible only when the controls are hidden */}
+      <motion.div
+        animate={{ opacity: !isPreview && !chrome ? 1 : 0 }}
+        transition={{ duration: 0.28 }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-6 pb-7"
+      >
+        <div className="flex items-end justify-between gap-4">
+          <p className="font-display text-lg leading-none uppercase opacity-80">
+            {exercise.name}
+          </p>
+          <p className="font-display text-4xl leading-none tabular-nums text-crimson">
+            {Math.max(0, exercise.seconds - elapsed)}
+          </p>
+        </div>
+        <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-white/10">
+          <div
+            className="grad-red h-full rounded-full"
+            style={{ width: `${(done / totalSeconds) * 100}%` }}
+          />
+        </div>
+      </motion.div>
     </main>
   );
 }
@@ -881,7 +948,7 @@ function IconBtn({
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        "tap grid size-11 place-items-center rounded-2xl glass-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "tap grid size-10 place-items-center rounded-2xl glass-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         active && "neon-border",
       )}
     >
