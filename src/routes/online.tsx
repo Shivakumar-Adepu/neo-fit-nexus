@@ -294,9 +294,15 @@ function Online() {
                           <span className="mt-0.5 block text-[11px] text-muted-foreground">
                             {a.title} · {a.gender === "male" ? "Male" : "Female"}
                           </span>
+                          <span className="mt-1 block text-[10px] leading-snug text-muted-foreground/80">
+                            {routineFor(type.id, a.id)
+                              .map((e) => e.name)
+                              .join(" · ")}
+                          </span>
                           <span className="mt-2 flex items-center gap-1 text-[10px] tracking-widest uppercase">
                             <Zap className="size-3 text-crimson" /> {a.power}
                           </span>
+
                         </span>
                       </motion.button>
                     );
