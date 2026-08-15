@@ -314,10 +314,10 @@ function Online() {
 
                 <div>
                   <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-muted-foreground uppercase">
-                    Movements in this session
+                    {avatar ? `${avatar.name}'s ${type.name} routine` : "Movements in this session"}
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-2">
-                    {type.exercises.map((ex) => (
+                    {routine.map((ex) => (
                       <figure key={ex.name} className="w-28 shrink-0">
                         <div className="overflow-hidden rounded-2xl neon-border">
                           <img
@@ -335,7 +335,11 @@ function Online() {
                       </figure>
                     ))}
                   </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Every trainer has their own routine — switch avatars to see a different set.
+                  </p>
                 </div>
+
               </div>
             )}
           </motion.div>
