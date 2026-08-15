@@ -20,6 +20,7 @@ import {
   ONLINE_TYPES,
   TYPE_INDEX,
   durationsForType,
+  routineFor,
 } from "@/lib/online-plan";
 import { useMembership } from "@/lib/membership";
 import { useHeroProgress } from "@/lib/flex-store";
@@ -62,6 +63,7 @@ function Online() {
   const avatar = AVATARS.find((a) => a.id === avatarId) ?? null;
   const rank = rankFor(progress.xp);
   const durations = typeId ? durationsForType(typeId) : [];
+  const routine = typeId ? routineFor(typeId, avatar?.id) : [];
   const fixed = type?.fixed;
   const canNext = [!!typeId, mins > 0, !!avatar][step];
 
