@@ -261,8 +261,12 @@ export const AVATAR_INDEX = Object.fromEntries(AVATARS.map((a) => [a.id, a])) as
 >;
 
 /** Repeat the type's movement set in rounds until the chosen duration is filled. */
-export function onlineMissionPlan(typeId: string, mins: number): HeroExercise[] {
-  const set = TYPE_INDEX[typeId]?.exercises ?? YOGA;
+export function onlineMissionPlan(
+  typeId: string,
+  mins: number,
+  avatarId?: string,
+): HeroExercise[] {
+  const set = routineFor(typeId, avatarId);
   const setSeconds = set.reduce((a, e) => a + e.seconds, 0);
   const rounds = Math.max(1, Math.round((mins * 60) / setSeconds));
   return Array.from({ length: rounds }, () => set).flat();
