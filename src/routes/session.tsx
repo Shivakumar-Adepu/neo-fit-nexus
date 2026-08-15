@@ -578,7 +578,7 @@ function Session() {
       />
 
       {/* Breathing "live demo" motion so the hero never feels like a static photo */}
-      {!reduced && !isPreview && playing && (
+      {!reduced && !isPreview && playing && chrome && (
         <motion.div
           aria-hidden
           animate={{ opacity: [0, 0.35, 0] }}
@@ -742,7 +742,7 @@ function Session() {
 
       {/* Voice-command status — only while the controls are showing, or on a hit */}
       <AnimatePresence>
-        {(chrome || heard) && (
+        {chrome && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -768,8 +768,8 @@ function Session() {
       </AnimatePresence>
 
 
-      {/* Targeted muscle map for strength work */}
-      {!isPreview && exercise.muscles && exercise.muscles.length > 0 && (
+      {/* Targeted muscle map for strength work — hidden in focus mode */}
+      {!isPreview && chrome && exercise.muscles && exercise.muscles.length > 0 && (
         <MuscleOverlay muscles={exercise.muscles} reduced={reduced} />
       )}
 
