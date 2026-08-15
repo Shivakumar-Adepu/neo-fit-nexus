@@ -125,11 +125,11 @@ function Session() {
 
   const tone = { pitch: hero.pitch, rate: hero.rate };
 
-  // Movement sets are authored per workout type and performed by the avatar
-  // the user picked, repeated in rounds to fill the chosen duration.
+  // Each avatar has their OWN routine for every workout type, so switching
+  // trainer changes the movements you actually see.
   const exercises = useMemo(
-    () => onlineMissionPlan(workout.id, mins),
-    [workout.id, mins],
+    () => onlineMissionPlan(workout.id, mins, hero.id),
+    [workout.id, mins, hero.id],
   );
   const exercise = exercises[index] ?? exercises[0];
 
