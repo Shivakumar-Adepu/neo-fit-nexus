@@ -123,7 +123,7 @@ export function HeroStage({
             ? { duration: CLIP_LOOP_SECONDS / 2, repeat: Infinity, ease: "easeInOut" }
             : { duration: 0.3 }
         }
-        className="absolute inset-0 size-full object-contain object-bottom"
+        className="absolute inset-0 size-full object-cover object-center"
       />
 
       {!useFallback && (
@@ -150,7 +150,7 @@ export function HeroStage({
               duration: reduced ? 0.2 : CLIP_TRANSITION_SECONDS,
               ease: "easeInOut",
             }}
-            className="absolute inset-0 size-full object-contain object-bottom"
+            className="absolute inset-0 size-full object-cover object-center"
           />
         </AnimatePresence>
       )}
