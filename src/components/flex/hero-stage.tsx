@@ -110,10 +110,12 @@ export function HeroStage({
 
   // Human tempo: hold-style poses and controlled reps are slowed down so the
   // trainer never snaps out of a position faster than a real body could.
+  // Floor at 0.5 — below that browsers show visibly repeated frames and the
+  // demonstration reads as a stuttering, stuck video rather than slow motion.
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    const safe = Math.min(4, Math.max(0.25, rate));
+    const safe = Math.min(4, Math.max(0.5, rate));
     v.playbackRate = safe;
     v.defaultPlaybackRate = safe;
   }, [rate, clip, ready, retryKey, useFallback]);
