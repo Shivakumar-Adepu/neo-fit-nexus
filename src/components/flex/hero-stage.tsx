@@ -14,6 +14,12 @@ type Props = {
   playing: boolean;
   reduced: boolean;
   alt: string;
+  /**
+   * Playback speed for the demonstration loop. Held poses and controlled reps
+   * play back slower than 1 so the movement reads at a human tempo.
+   */
+  rate?: number;
+
   /** Skip the video entirely (health check already said the URL is dead). */
   forceFallback?: boolean;
   /** Bump to re-attempt the clip after a failure. */
