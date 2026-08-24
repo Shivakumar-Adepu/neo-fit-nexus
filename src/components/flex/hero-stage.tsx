@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { CLIP_LOOP_SECONDS, CLIP_TRANSITION_SECONDS } from "@/lib/clips";
-import { OVERLOAD_FRAME_MS, blendCurve, interpolationPlan } from "@/lib/frame-interp";
+import { OVERLOAD_FRAME_MS, SOURCE_FPS, blendCurve, interpolationPlan } from "@/lib/frame-interp";
+import { DEFAULT_SMOOTHING, SMOOTHING, type SmoothingMode } from "@/lib/smoothing";
 
 export type StageMode = "loading" | "video" | "fallback";
 
@@ -68,6 +69,7 @@ export function HeroStage({
   reduced,
   alt,
   rate = 1,
+  smoothing = DEFAULT_SMOOTHING,
   hold = null,
   onHoldChange,
 
@@ -166,7 +168,7 @@ export function HeroStage({
         slow -= 1;
       }
 
-      const plan = interpolationPlan(v.playbackRate || 1);
+      const plan = interpolationPlan(v.playbackRate || 1, SOURCE_FPS, SMOOTHING[smoothing]);
       if (!plan.enabled || v.paused || !(v.duration > 0)) {
         g.style.opacity = "0";
         raf = requestAnimationFrame(tick);
@@ -194,7 +196,7 @@ export function HeroStage({
       cancelAnimationFrame(raf);
       if (g) g.style.opacity = "0";
     };
-  }, [useFallback, ready, playing, reduced, interpOn, clip, retryKey]);
+  }, [useFallback, ready, playing, reduced, interpOn, clip, retryKey, smoothing]);
 
 
 
