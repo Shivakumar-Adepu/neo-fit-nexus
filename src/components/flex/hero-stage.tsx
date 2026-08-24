@@ -131,6 +131,8 @@ export function HeroStage({
     }
     let raf = 0;
     const start = performance.now();
+    /** Normal tempo for this movement (matches the playbackRate effect). */
+    const base = Math.min(4, Math.max(0.5, rate));
     /** Timestamp (ms) the current hold ends, or 0 when not holding. */
     let holdUntil = 0;
     /** False until the playhead has rewound past the anchor again. */
