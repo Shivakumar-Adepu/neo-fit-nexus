@@ -896,7 +896,26 @@ function Session() {
         </div>
       </motion.div>
 
+      {/* Hold cue — the trainer is parked in the shape, count it down */}
+      <AnimatePresence>
+        {holdLeft > 0 && !isPreview && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={{ duration: 0.25 }}
+            className="pointer-events-none absolute inset-x-0 bottom-28 z-10 flex justify-center"
+          >
+            <span className="glass neon-border flex items-center gap-2 rounded-full px-5 py-2 font-display text-sm tracking-[0.18em] uppercase">
+              {hold?.label ?? "Hold"}
+              <span className="tabular-nums text-crimson">{holdLeft}s</span>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Minimal always-on HUD — visible only when the controls are hidden */}
+
       <motion.div
         animate={{ opacity: !isPreview && !chrome ? 1 : 0 }}
         transition={{ duration: 0.28 }}
