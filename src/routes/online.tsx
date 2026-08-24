@@ -20,7 +20,9 @@ import {
   ONLINE_TYPES,
   TYPE_INDEX,
   durationsForType,
+  exercisesFor,
 } from "@/lib/online-plan";
+
 import { useMembership } from "@/lib/membership";
 import { useHeroProgress } from "@/lib/flex-store";
 import { HAPTIC, haptic } from "@/lib/haptics";
@@ -314,15 +316,15 @@ function Online() {
 
                 <div>
                   <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-muted-foreground uppercase">
-                    Movements in this session
+                    {avatar ? `${avatar.name}'s routine` : "Movements in this session"}
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-2">
-                    {type.exercises.map((ex) => (
+                    {exercisesFor(type.id, avatar?.id).map((ex) => (
                       <figure key={ex.name} className="w-28 shrink-0">
                         <div className="overflow-hidden rounded-2xl neon-border">
                           <img
                             src={ex.img}
-                            alt={`Trainer performing ${ex.name}`}
+                            alt={`${avatar?.name ?? "Trainer"} performing ${ex.name}`}
                             loading="lazy"
                             width={768}
                             height={1152}
@@ -336,6 +338,7 @@ function Online() {
                     ))}
                   </div>
                 </div>
+
               </div>
             )}
           </motion.div>
