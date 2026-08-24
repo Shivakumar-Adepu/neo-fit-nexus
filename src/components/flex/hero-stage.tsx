@@ -19,6 +19,14 @@ type Props = {
    * play back slower than 1 so the movement reads at a human tempo.
    */
   rate?: number;
+  /**
+   * Static movements park in the shape instead of looping straight back up.
+   * `at` is the normalised loop position of the peak, `seconds` the dwell time.
+   */
+  hold?: { seconds: number; at: number } | null;
+  /** Fires when the trainer enters / leaves a held pose. */
+  onHoldChange?: (holding: boolean, remaining: number) => void;
+
 
   /** Skip the video entirely (health check already said the URL is dead). */
   forceFallback?: boolean;
