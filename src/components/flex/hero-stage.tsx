@@ -33,6 +33,14 @@ type Props = {
 /** Give a clip this long to produce a decodable frame before we fall back. */
 const DECODE_TIMEOUT_MS = 7000;
 
+/** Slowest point of the eased rep curve (at the loop seam). */
+const EASE_FLOOR = 0.5;
+/** Mean of the sine ease curve, so the average tempo still matches `rate`. */
+const EASE_MEAN = EASE_FLOOR + (1 - EASE_FLOOR) * (2 / Math.PI);
+/** How much of the loop (each side of the seam) gets the softening fade. */
+const SEAM_WINDOW = 0.08;
+
+
 /**
  * Double-buffered video stage. The hero is always on screen: the outgoing clip
  * only fades out once the incoming clip is already playing, so there is never a
