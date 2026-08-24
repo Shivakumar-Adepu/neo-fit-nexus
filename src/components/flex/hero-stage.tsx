@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { CLIP_LOOP_SECONDS, CLIP_TRANSITION_SECONDS } from "@/lib/clips";
+import { OVERLOAD_FRAME_MS, blendCurve, interpolationPlan } from "@/lib/frame-interp";
 
 export type StageMode = "loading" | "video" | "fallback";
 
