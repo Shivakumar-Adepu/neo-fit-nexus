@@ -37,3 +37,51 @@ export function clipRate(name: string, pose?: string): number {
   for (const [pattern, rate] of RULES) if (pattern.test(subject)) return rate;
   return 0.8;
 }
+
+/* ------------------------------ Hold detection ----------------------------- */
+
+/**
+ * Static movements ("hold" poses) are demonstrated in the same short loop as
+ * dynamic reps, so the trainer enters the shape and immediately stands back up.
+ * A hold profile freezes the demonstration at the peak of the shape for a
+ * realistic dwell time before the loop is allowed to continue.
+ */
+export type HoldProfile = {
+  /** Seconds to stay frozen in the shape each loop. */
+  seconds: number;
+  /** Normalised loop position (0 → 1) where the pose is fully expressed. */
+  at: number;
+  /** Short label for the on-screen hold cue. */
+  label: string;
+};
+
+/** Keyword → hold profile, evaluated in order (most specific first). */
+const HOLD_RULES: Array<[RegExp, HoldProfile]> = [
+  [/savasana|seated breath|meditat/i, { seconds: 12, at: 0.5, label: "Rest & breathe" }],
+  [/downward dog|down dog/i, { seconds: 8, at: 0.55, label: "Hold the shape" }],
+  [/warrior|triangle|tree pose|pigeon|child'?s pose|cobra|bridge hold/i, {
+    seconds: 7,
+    at: 0.55,
+    label: "Hold the shape",
+  }],
+  [/wall sit|plank|hollow|superman|dead ?hang|isometric|\bhold\b/i, {
+    seconds: 6,
+    at: 0.6,
+    label: "Hold — stay tight",
+  }],
+  [/forward fold|fold|stretch|cooldown|cool.?down/i, { seconds: 6, at: 0.55, label: "Breathe into it" }],
+];
+
+/**
+ * Automatic hold-pose detection: returns how long this movement should stay
+ * parked in position, or null for movements that should keep looping freely.
+ */
+export function holdProfile(name: string, pose?: string): HoldProfile | null {
+  const subject = `${name} ${pose ?? ""}`;
+  // Rhythmic work never holds, even when the name mentions a shape.
+  if (/pulse|flow|repeat|reps?\b|jack|burpee|knee|climber|dance|groove|step touch/i.test(subject)) {
+    return null;
+  }
+  for (const [pattern, profile] of HOLD_RULES) if (pattern.test(subject)) return profile;
+  return null;
+}

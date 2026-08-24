@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
 import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
-import { clipRate } from "@/lib/clip-tempo";
+import { clipRate, holdProfile } from "@/lib/clip-tempo";
 
 import { useClipHealth } from "@/hooks/use-clip-health";
 import { MuscleOverlay } from "@/components/flex/muscle-overlay";
@@ -135,6 +135,23 @@ function Session() {
   );
 
   const exercise = exercises[index] ?? exercises[0];
+
+  /** Automatic hold-pose detection for the current movement. */
+  const hold = useMemo(
+    () => holdProfile(exercise?.name ?? "", exercise?.pose),
+    [exercise?.name, exercise?.pose],
+  );
+  const stageHold = useMemo(
+    () => (hold ? { seconds: hold.seconds, at: hold.at } : null),
+    [hold],
+  );
+  const [holdLeft, setHoldLeft] = useState(0);
+  const onHoldChange = useCallback(
+    (holding: boolean, remaining: number) => setHoldLeft(holding ? remaining : 0),
+    [],
+  );
+
+
 
 
 
@@ -575,6 +592,8 @@ function Session() {
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
         rate={clipRate(exercise.name, exercise.pose)}
+        hold={stageHold}
+        onHoldChange={onHoldChange}
 
         forceFallback={health === "unreachable"}
         retryKey={attempt}
@@ -877,7 +896,26 @@ function Session() {
         </div>
       </motion.div>
 
+      {/* Hold cue — the trainer is parked in the shape, count it down */}
+      <AnimatePresence>
+        {holdLeft > 0 && !isPreview && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={{ duration: 0.25 }}
+            className="pointer-events-none absolute inset-x-0 bottom-28 z-10 flex justify-center"
+          >
+            <span className="glass neon-border flex items-center gap-2 rounded-full px-5 py-2 font-display text-sm tracking-[0.18em] uppercase">
+              {hold?.label ?? "Hold"}
+              <span className="tabular-nums text-crimson">{holdLeft}s</span>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Minimal always-on HUD — visible only when the controls are hidden */}
+
       <motion.div
         animate={{ opacity: !isPreview && !chrome ? 1 : 0 }}
         transition={{ duration: 0.28 }}

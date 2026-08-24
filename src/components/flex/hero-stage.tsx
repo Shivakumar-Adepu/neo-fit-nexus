@@ -19,6 +19,14 @@ type Props = {
    * play back slower than 1 so the movement reads at a human tempo.
    */
   rate?: number;
+  /**
+   * Static movements park in the shape instead of looping straight back up.
+   * `at` is the normalised loop position of the peak, `seconds` the dwell time.
+   */
+  hold?: { seconds: number; at: number } | null;
+  /** Fires when the trainer enters / leaves a held pose. */
+  onHoldChange?: (holding: boolean, remaining: number) => void;
+
 
   /** Skip the video entirely (health check already said the URL is dead). */
   forceFallback?: boolean;
@@ -54,6 +62,8 @@ export function HeroStage({
   reduced,
   alt,
   rate = 1,
+  hold = null,
+  onHoldChange,
 
   forceFallback,
   retryKey = 0,
@@ -65,6 +75,9 @@ export function HeroStage({
   phaseCb.current = onLoopPhase;
   const modeCb = useRef(onModeChange);
   modeCb.current = onModeChange;
+  const holdCb = useRef(onHoldChange);
+  holdCb.current = onHoldChange;
+
 
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -107,22 +120,69 @@ export function HeroStage({
 
 
   // Drive the coaching clock off the actual video playhead, one read per frame.
+  // Static poses additionally park the playhead at the peak of the shape for
+  // their dwell time, so the trainer never pops out of a hold instantly.
   useEffect(() => {
-    if (!playing) return;
+    if (!playing) {
+      holdCb.current?.(false, 0);
+      return;
+    }
     let raf = 0;
     const start = performance.now();
+    /** Timestamp (ms) the current hold ends, or 0 when not holding. */
+    let holdUntil = 0;
+    /** False until the playhead has rewound past the anchor again. */
+    let armed = true;
+
     const tick = () => {
+      const now = performance.now();
       const v = useFallback ? null : videoRef.current;
-      const usable = v && v.readyState >= 2 && !v.paused && v.duration > 0;
-      const loop = usable ? v.duration : CLIP_LOOP_SECONDS / rate;
-      const t = usable ? v.currentTime : (performance.now() - start) / 1000;
+      const live = Boolean(v && v.readyState >= 2 && v.duration > 0);
+
+      if (live && v && hold && hold.seconds > 0) {
+        const anchor = Math.min(0.95, Math.max(0, hold.at)) * v.duration;
+        if (holdUntil) {
+          if (now >= holdUntil) {
+            holdUntil = 0;
+            armed = false;
+            holdCb.current?.(false, 0);
+            void v.play().catch(() => undefined);
+          } else {
+            if (!v.paused) v.pause();
+            holdCb.current?.(true, Math.ceil((holdUntil - now) / 1000));
+            phaseCb.current?.(hold.at, true);
+            raf = requestAnimationFrame(tick);
+            return;
+          }
+        } else if (armed && v.currentTime >= anchor) {
+          holdUntil = now + hold.seconds * 1000;
+          v.pause();
+          holdCb.current?.(true, hold.seconds);
+          phaseCb.current?.(hold.at, true);
+          raf = requestAnimationFrame(tick);
+          return;
+        } else if (!armed && v.currentTime < anchor) {
+          armed = true;
+        }
+      }
+
+      const usable = live && v && !v.paused;
+      const loop = usable && v ? v.duration : CLIP_LOOP_SECONDS / rate + (hold?.seconds ?? 0);
+      const t = usable && v ? v.currentTime : (now - start) / 1000;
       phaseCb.current?.(((t % loop) + loop) % loop / loop, Boolean(usable));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, clip, ready, useFallback, rate]);
+    return () => {
+      cancelAnimationFrame(raf);
+      holdCb.current?.(false, 0);
+    };
+  }, [playing, clip, ready, useFallback, rate, hold]);
 
+
+
+  const holdSeconds = hold?.seconds ?? 0;
+  const fallbackLoop = CLIP_LOOP_SECONDS / rate + holdSeconds;
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black" aria-label={alt} role="img">
@@ -140,7 +200,7 @@ export function HeroStage({
         }
         transition={
           useFallback && playing && !reduced
-            ? { duration: CLIP_LOOP_SECONDS / 2 / rate, repeat: Infinity, ease: "easeInOut" }
+            ? { duration: fallbackLoop / 2, repeat: Infinity, ease: "easeInOut" }
             : { duration: 0.3 }
         }
         className="absolute inset-0 size-full object-contain object-bottom"
@@ -182,7 +242,7 @@ export function HeroStage({
           <motion.div
             className="h-full bg-crimson"
             animate={{ width: ["0%", "100%"] }}
-            transition={{ duration: CLIP_LOOP_SECONDS / rate, repeat: Infinity, ease: "linear" }}
+            transition={{ duration: fallbackLoop, repeat: Infinity, ease: "linear" }}
           />
         </div>
       )}
