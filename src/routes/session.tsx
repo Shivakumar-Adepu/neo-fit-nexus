@@ -37,6 +37,7 @@ import {
   ONLINE_TYPES,
   TYPE_INDEX,
   onlineMissionPlan,
+  tempoFor,
   type Avatar,
   type OnlineType,
 } from "@/lib/online-plan";
