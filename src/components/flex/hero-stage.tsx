@@ -120,21 +120,65 @@ export function HeroStage({
 
 
   // Drive the coaching clock off the actual video playhead, one read per frame.
+  // Static poses additionally park the playhead at the peak of the shape for
+  // their dwell time, so the trainer never pops out of a hold instantly.
   useEffect(() => {
-    if (!playing) return;
+    if (!playing) {
+      holdCb.current?.(false, 0);
+      return;
+    }
     let raf = 0;
     const start = performance.now();
+    /** Timestamp (ms) the current hold ends, or 0 when not holding. */
+    let holdUntil = 0;
+    /** False until the playhead has rewound past the anchor again. */
+    let armed = true;
+
     const tick = () => {
+      const now = performance.now();
       const v = useFallback ? null : videoRef.current;
-      const usable = v && v.readyState >= 2 && !v.paused && v.duration > 0;
-      const loop = usable ? v.duration : CLIP_LOOP_SECONDS / rate;
-      const t = usable ? v.currentTime : (performance.now() - start) / 1000;
+      const live = Boolean(v && v.readyState >= 2 && v.duration > 0);
+
+      if (live && v && hold && hold.seconds > 0) {
+        const anchor = Math.min(0.95, Math.max(0, hold.at)) * v.duration;
+        if (holdUntil) {
+          if (now >= holdUntil) {
+            holdUntil = 0;
+            armed = false;
+            holdCb.current?.(false, 0);
+            void v.play().catch(() => undefined);
+          } else {
+            if (!v.paused) v.pause();
+            holdCb.current?.(true, Math.ceil((holdUntil - now) / 1000));
+            phaseCb.current?.(hold.at, true);
+            raf = requestAnimationFrame(tick);
+            return;
+          }
+        } else if (armed && v.currentTime >= anchor) {
+          holdUntil = now + hold.seconds * 1000;
+          v.pause();
+          holdCb.current?.(true, hold.seconds);
+          phaseCb.current?.(hold.at, true);
+          raf = requestAnimationFrame(tick);
+          return;
+        } else if (!armed && v.currentTime < anchor) {
+          armed = true;
+        }
+      }
+
+      const usable = live && v && !v.paused;
+      const loop = usable && v ? v.duration : CLIP_LOOP_SECONDS / rate + (hold?.seconds ?? 0);
+      const t = usable && v ? v.currentTime : (now - start) / 1000;
       phaseCb.current?.(((t % loop) + loop) % loop / loop, Boolean(usable));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, clip, ready, useFallback, rate]);
+    return () => {
+      cancelAnimationFrame(raf);
+      holdCb.current?.(false, 0);
+    };
+  }, [playing, clip, ready, useFallback, rate, hold]);
+
 
 
   return (
