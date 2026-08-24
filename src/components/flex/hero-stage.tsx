@@ -53,6 +53,8 @@ export function HeroStage({
   playing,
   reduced,
   alt,
+  rate = 1,
+
   forceFallback,
   retryKey = 0,
   onModeChange,
