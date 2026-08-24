@@ -125,12 +125,13 @@ function Session() {
 
   const tone = { pitch: hero.pitch, rate: hero.rate };
 
-  // Movement sets are authored per workout type and performed by the avatar
-  // the user picked, repeated in rounds to fill the chosen duration.
+  // Each avatar teaches their own selection of the type's movement pool, so
+  // switching trainer genuinely changes the session, then repeated in rounds.
   const exercises = useMemo(
-    () => onlineMissionPlan(workout.id, mins),
-    [workout.id, mins],
+    () => onlineMissionPlan(workout.id, mins, hero.id),
+    [workout.id, mins, hero.id],
   );
+
   const exercise = exercises[index] ?? exercises[0];
 
 
@@ -577,8 +578,9 @@ function Session() {
         onLoopPhase={handleLoopPhase}
       />
 
-      {/* Breathing "live demo" motion so the hero never feels like a static photo */}
-      {!reduced && !isPreview && playing && (
+      {/* Breathing "live demo" motion — only while chrome is up, so focus mode
+          leaves the trainer completely unobstructed */}
+      {!reduced && !isPreview && playing && chrome && (
         <motion.div
           aria-hidden
           animate={{ opacity: [0, 0.35, 0] }}
@@ -587,10 +589,11 @@ function Session() {
         />
       )}
       <motion.div
-        animate={{ opacity: chrome || isPreview ? 1 : 0.35 }}
+        animate={{ opacity: chrome || isPreview ? 1 : 0.18 }}
         transition={{ duration: 0.4 }}
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/90"
       />
+
 
       {/* Clip health: degraded-mode notice with an explicit retry */}
       <AnimatePresence>
@@ -740,9 +743,10 @@ function Session() {
         </div>
       </motion.header>
 
-      {/* Voice-command status — only while the controls are showing, or on a hit */}
+      {/* Voice-command status — hidden entirely in focus mode */}
       <AnimatePresence>
-        {(chrome || heard) && (
+        {chrome && (
+
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -768,10 +772,11 @@ function Session() {
       </AnimatePresence>
 
 
-      {/* Targeted muscle map for strength work */}
-      {!isPreview && exercise.muscles && exercise.muscles.length > 0 && (
+      {/* Targeted muscle map for strength work — hidden in focus mode */}
+      {!isPreview && chrome && exercise.muscles && exercise.muscles.length > 0 && (
         <MuscleOverlay muscles={exercise.muscles} reduced={reduced} />
       )}
+
 
       {!isPreview && (
         <motion.div
