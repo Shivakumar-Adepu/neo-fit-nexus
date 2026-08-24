@@ -140,7 +140,7 @@ export function HeroStage({
         }
         transition={
           useFallback && playing && !reduced
-            ? { duration: CLIP_LOOP_SECONDS / 2, repeat: Infinity, ease: "easeInOut" }
+            ? { duration: CLIP_LOOP_SECONDS / 2 / rate, repeat: Infinity, ease: "easeInOut" }
             : { duration: 0.3 }
         }
         className="absolute inset-0 size-full object-contain object-bottom"
