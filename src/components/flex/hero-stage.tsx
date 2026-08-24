@@ -100,6 +100,12 @@ export function HeroStage({
     setFailed(false);
   }, [clip, retryKey]);
 
+  // A stronger/weaker preference deserves a fresh attempt at interpolation
+  // even if the device backed off under the previous setting.
+  useEffect(() => {
+    setInterpOn(true);
+  }, [smoothing, clip, retryKey]);
+
   useEffect(() => {
     modeCb.current?.(mode);
   }, [mode]);
