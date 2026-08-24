@@ -322,6 +322,26 @@ export function HeroStage({
         </AnimatePresence>
       )}
 
+      {/* Look-ahead layer for adaptive frame interpolation: holds the *next*
+          source frame and is cross-dissolved over the live video so slow
+          tempos read as continuous motion instead of repeated frames. */}
+      {!useFallback && interpOn && !reduced && (
+        <video
+          key={`interp-${clip}-${retryKey}`}
+          ref={ghostRef}
+          src={clip}
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden
+          tabIndex={-1}
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute inset-0 size-full object-contain object-bottom transition-none"
+        />
+      )}
+
+
+
       {/* Reduced-motion animation cue: a rep-paced tempo bar so the user still
           has a rhythm to follow when the clip can't play. */}
       {useFallback && playing && (
