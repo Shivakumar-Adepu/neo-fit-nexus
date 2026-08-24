@@ -98,6 +98,7 @@ function speak(
 function Session() {
   const navigate = useNavigate();
   const { reduced, setReduced } = useReducedMotionPref();
+  const { mode: smoothing, toggle: toggleSmoothing } = useSmoothing();
   const [hero, setHero] = useState<Avatar>(AVATARS[0]);
   const [workout, setWorkout] = useState<OnlineType>(ONLINE_TYPES[0]);
   const [mins, setMins] = useState(10);
