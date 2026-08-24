@@ -23,11 +23,12 @@ const RULES: Array<[RegExp, number]> = [
   // Strength reps: slow enough to show a real lowering phase.
   [/push.?up|dip|squat(?! pulse)|lunge|bridge|crunch|bicycle|sit.?up|row|curl/i, 0.7],
 
+  // Genuinely explosive movements stay at native speed.
+  [/burpee|jumping jack|jack|high knee|mountain climber|fast feet|skater|sprawl|sprint/i, 1],
+
   // Rhythm work — a touch under full speed so the form stays readable.
   [/step touch|grapevine|hip sway|sway|groove|dance|pulse/i, 0.85],
 
-  // Genuinely explosive movements stay at native speed.
-  [/burpee|jumping jack|jack|high knee|mountain climber|fast feet|skater|sprawl|sprint/i, 1],
 ];
 
 /** How fast the demonstration loop for this movement should play. */
