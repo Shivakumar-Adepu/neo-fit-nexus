@@ -21,6 +21,11 @@ type Props = {
    */
   rate?: number;
   /**
+   * How aggressively slow playback is smoothed by frame interpolation.
+   * Comes from the user's Balanced / Ultra smoothing setting.
+   */
+  smoothing?: SmoothingMode;
+  /**
    * Static movements park in the shape instead of looping straight back up.
    * `at` is the normalised loop position of the peak, `seconds` the dwell time.
    */
