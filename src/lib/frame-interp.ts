@@ -39,22 +39,34 @@ export type InterpolationPlan = {
 /**
  * Decide how much interpolation a given playback rate needs.
  * Slower playback → more duplicated frames → stronger blend.
+ *
+ * `profile` comes from the user's smoothing preference: a higher `targetFps`
+ * starts interpolating earlier, a higher `maxStrength` blends harder.
  */
-export function interpolationPlan(rate: number, sourceFps = SOURCE_FPS): InterpolationPlan {
+export function interpolationPlan(
+  rate: number,
+  sourceFps = SOURCE_FPS,
+  profile: { targetFps: number; maxStrength: number } = {
+    targetFps: SMOOTH_FPS_TARGET,
+    maxStrength: 1,
+  },
+): InterpolationPlan {
   const safeRate = Math.min(4, Math.max(0.05, rate));
   const effectiveFps = sourceFps * safeRate;
   const frameStep = 1 / sourceFps;
-  if (effectiveFps >= SMOOTH_FPS_TARGET) {
+  const target = Math.max(1, profile.targetFps);
+  if (effectiveFps >= target || profile.maxStrength <= 0) {
     return { enabled: false, frameStep, strength: 0 };
   }
   // 1 at a standstill, 0 at the smoothness target.
-  const deficit = 1 - effectiveFps / SMOOTH_FPS_TARGET;
+  const deficit = 1 - effectiveFps / target;
   return {
     enabled: true,
     frameStep,
-    strength: Math.min(1, Math.max(0.35, deficit)),
+    strength: Math.min(profile.maxStrength, Math.max(0.35, deficit) * profile.maxStrength),
   };
 }
+
 
 /** Smooth, symmetric ease so the dissolve has no visible hard edges. */
 export function blendCurve(t: number): number {
