@@ -37,6 +37,7 @@ import {
   ONLINE_TYPES,
   TYPE_INDEX,
   onlineMissionPlan,
+  tempoFor,
   type Avatar,
   type OnlineType,
 } from "@/lib/online-plan";
@@ -568,6 +569,7 @@ function Session() {
         clip={exercise.clip}
         poster={exercise.img}
         nextClip={exercises[index + 1]?.clip}
+        rate={tempoFor(exercise.name)}
         playing={isPreview ? true : playing}
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}

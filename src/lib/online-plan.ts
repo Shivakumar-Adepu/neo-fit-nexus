@@ -271,3 +271,58 @@ export function onlineMissionPlan(
   const rounds = Math.max(1, Math.round((mins * 60) / setSeconds));
   return Array.from({ length: rounds }, () => set).flat();
 }
+
+/* ------------------------------ MOVEMENT TEMPO ----------------------------- */
+
+/**
+ * The generated clips loop faster than a human actually moves — holds and
+ * yoga transitions in particular looked like the trainer was springing up.
+ * Each movement gets a playback-rate multiplier so the demonstration runs at a
+ * believable human tempo.
+ */
+const TEMPO: Record<string, number> = {
+  // held shapes / breath-led — very slow
+  "Warrior II": 0.45,
+  "Downward Dog": 0.45,
+  "Deep Forward Fold": 0.45,
+  Savasana: 0.4,
+  "Savasana Reset": 0.4,
+  "Seated Breath": 0.4,
+  "Sunrise Breath": 0.4,
+  "Wall Sit Hold": 0.45,
+  "Long Body Stretch": 0.5,
+  "Cat–Cow Flow": 0.55,
+  "Lying Wind-Down": 0.45,
+  "Wake-Up Mobiliser": 0.6,
+  // controlled strength — slow and deliberate
+  "Pike Push-Ups": 0.6,
+  "Tricep Dips": 0.6,
+  "Bodyweight Squats": 0.6,
+  "Reverse Lunges": 0.6,
+  "Step-Through Lunges": 0.6,
+  "Glute Bridges": 0.6,
+  "Ab Crunches": 0.6,
+  "Bicycle Kicks": 0.65,
+  "Plank Shoulder Taps": 0.65,
+  "Squat Pulses": 0.7,
+  // rhythmic / cardio — closer to real time
+  "Groove Cool-Down": 0.6,
+  "Beat Warm-Up": 0.7,
+  "Hip Sway": 0.7,
+  "Step Touch Groove": 0.8,
+  "Grapevine Combo": 0.8,
+  "Jack Pulse": 0.85,
+  "Easy Jumping Jacks": 0.85,
+  "Wake-Up March": 0.7,
+  "Shoulder & Arm Tapping": 0.7,
+  "Leg & Hip Tapping": 0.7,
+  Sprawls: 0.8,
+  "Mountain Climbers": 0.85,
+  "High Knees": 0.85,
+  "Lateral Skaters": 0.8,
+};
+
+/** Playback rate for an exercise clip so the trainer moves at human speed. */
+export function tempoFor(name: string): number {
+  return TEMPO[name] ?? 0.65;
+}

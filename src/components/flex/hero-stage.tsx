@@ -12,6 +12,8 @@ type Props = {
   /** Clip of the next exercise, warmed in the background for a seamless switch. */
   nextClip?: string;
   playing: boolean;
+  /** Playback-rate multiplier so the demonstration runs at human speed. */
+  rate?: number;
   reduced: boolean;
   alt: string;
   /** Skip the video entirely (health check already said the URL is dead). */
@@ -45,6 +47,7 @@ export function HeroStage({
   poster,
   nextClip,
   playing,
+  rate = 1,
   reduced,
   alt,
   forceFallback,
@@ -80,12 +83,20 @@ export function HeroStage({
     return () => window.clearTimeout(t);
   }, [ready, useFallback, clip, retryKey]);
 
+  // Keep the demonstration at a believable human tempo.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.playbackRate = rate;
+  }, [rate, clip, ready, useFallback]);
+
   useEffect(() => {
     const v = videoRef.current;
     if (!v || useFallback) return;
+    if (v.playbackRate !== rate) v.playbackRate = rate;
     if (playing) void v.play().catch(() => undefined);
     else v.pause();
-  }, [playing, clip, ready, useFallback]);
+  }, [playing, clip, ready, useFallback, rate]);
 
   // Drive the coaching clock off the actual video playhead, one read per frame.
   useEffect(() => {
@@ -120,7 +131,7 @@ export function HeroStage({
         }
         transition={
           useFallback && playing && !reduced
-            ? { duration: CLIP_LOOP_SECONDS / 2, repeat: Infinity, ease: "easeInOut" }
+            ? { duration: CLIP_LOOP_SECONDS / 2 / rate, repeat: Infinity, ease: "easeInOut" }
             : { duration: 0.3 }
         }
         className="absolute inset-0 size-full object-cover object-center"
@@ -162,7 +173,7 @@ export function HeroStage({
           <motion.div
             className="h-full bg-crimson"
             animate={{ width: ["0%", "100%"] }}
-            transition={{ duration: CLIP_LOOP_SECONDS, repeat: Infinity, ease: "linear" }}
+            transition={{ duration: CLIP_LOOP_SECONDS / rate, repeat: Infinity, ease: "linear" }}
           />
         </div>
       )}
