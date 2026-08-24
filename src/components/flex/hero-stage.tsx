@@ -72,6 +72,8 @@ export function HeroStage({
   onLoopPhase,
 }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const ghostRef = useRef<HTMLVideoElement | null>(null);
+  const [interpOn, setInterpOn] = useState(true);
   const phaseCb = useRef(onLoopPhase);
   phaseCb.current = onLoopPhase;
   const modeCb = useRef(onModeChange);
