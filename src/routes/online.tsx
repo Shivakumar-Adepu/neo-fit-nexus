@@ -20,7 +20,6 @@ import {
   ONLINE_TYPES,
   TYPE_INDEX,
   durationsForType,
-  routineFor,
 } from "@/lib/online-plan";
 import { useMembership } from "@/lib/membership";
 import { useHeroProgress } from "@/lib/flex-store";
@@ -63,7 +62,6 @@ function Online() {
   const avatar = AVATARS.find((a) => a.id === avatarId) ?? null;
   const rank = rankFor(progress.xp);
   const durations = typeId ? durationsForType(typeId) : [];
-  const routine = typeId ? routineFor(typeId, avatar?.id) : [];
   const fixed = type?.fixed;
   const canNext = [!!typeId, mins > 0, !!avatar][step];
 
@@ -294,15 +292,9 @@ function Online() {
                           <span className="mt-0.5 block text-[11px] text-muted-foreground">
                             {a.title} · {a.gender === "male" ? "Male" : "Female"}
                           </span>
-                          <span className="mt-1 block text-[10px] leading-snug text-muted-foreground/80">
-                            {routineFor(type.id, a.id)
-                              .map((e) => e.name)
-                              .join(" · ")}
-                          </span>
                           <span className="mt-2 flex items-center gap-1 text-[10px] tracking-widest uppercase">
                             <Zap className="size-3 text-crimson" /> {a.power}
                           </span>
-
                         </span>
                       </motion.button>
                     );
@@ -322,10 +314,10 @@ function Online() {
 
                 <div>
                   <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-muted-foreground uppercase">
-                    {avatar ? `${avatar.name}'s ${type.name} routine` : "Movements in this session"}
+                    Movements in this session
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-2">
-                    {routine.map((ex) => (
+                    {type.exercises.map((ex) => (
                       <figure key={ex.name} className="w-28 shrink-0">
                         <div className="overflow-hidden rounded-2xl neon-border">
                           <img
@@ -343,11 +335,7 @@ function Online() {
                       </figure>
                     ))}
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Every trainer has their own routine — switch avatars to see a different set.
-                  </p>
                 </div>
-
               </div>
             )}
           </motion.div>

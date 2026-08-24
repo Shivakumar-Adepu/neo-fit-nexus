@@ -37,7 +37,6 @@ import {
   ONLINE_TYPES,
   TYPE_INDEX,
   onlineMissionPlan,
-  tempoFor,
   type Avatar,
   type OnlineType,
 } from "@/lib/online-plan";
@@ -126,11 +125,11 @@ function Session() {
 
   const tone = { pitch: hero.pitch, rate: hero.rate };
 
-  // Each avatar has their OWN routine for every workout type, so switching
-  // trainer changes the movements you actually see.
+  // Movement sets are authored per workout type and performed by the avatar
+  // the user picked, repeated in rounds to fill the chosen duration.
   const exercises = useMemo(
-    () => onlineMissionPlan(workout.id, mins, hero.id),
-    [workout.id, mins, hero.id],
+    () => onlineMissionPlan(workout.id, mins),
+    [workout.id, mins],
   );
   const exercise = exercises[index] ?? exercises[0];
 
@@ -569,7 +568,6 @@ function Session() {
         clip={exercise.clip}
         poster={exercise.img}
         nextClip={exercises[index + 1]?.clip}
-        rate={tempoFor(exercise.name)}
         playing={isPreview ? true : playing}
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
@@ -580,7 +578,7 @@ function Session() {
       />
 
       {/* Breathing "live demo" motion so the hero never feels like a static photo */}
-      {!reduced && !isPreview && playing && chrome && (
+      {!reduced && !isPreview && playing && (
         <motion.div
           aria-hidden
           animate={{ opacity: [0, 0.35, 0] }}
@@ -744,7 +742,7 @@ function Session() {
 
       {/* Voice-command status — only while the controls are showing, or on a hit */}
       <AnimatePresence>
-        {chrome && (
+        {(chrome || heard) && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -770,8 +768,8 @@ function Session() {
       </AnimatePresence>
 
 
-      {/* Targeted muscle map for strength work — hidden in focus mode */}
-      {!isPreview && chrome && exercise.muscles && exercise.muscles.length > 0 && (
+      {/* Targeted muscle map for strength work */}
+      {!isPreview && exercise.muscles && exercise.muscles.length > 0 && (
         <MuscleOverlay muscles={exercise.muscles} reduced={reduced} />
       )}
 
