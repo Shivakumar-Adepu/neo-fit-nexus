@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { CLIP_LOOP_SECONDS, CLIP_TRANSITION_SECONDS } from "@/lib/clips";
-import { OVERLOAD_FRAME_MS, blendCurve, interpolationPlan } from "@/lib/frame-interp";
+import { OVERLOAD_FRAME_MS, SOURCE_FPS, blendCurve, interpolationPlan } from "@/lib/frame-interp";
+import { DEFAULT_SMOOTHING, SMOOTHING, type SmoothingMode } from "@/lib/smoothing";
 
 export type StageMode = "loading" | "video" | "fallback";
 
@@ -20,6 +21,11 @@ type Props = {
    * play back slower than 1 so the movement reads at a human tempo.
    */
   rate?: number;
+  /**
+   * How aggressively slow playback is smoothed by frame interpolation.
+   * Comes from the user's Balanced / Ultra smoothing setting.
+   */
+  smoothing?: SmoothingMode;
   /**
    * Static movements park in the shape instead of looping straight back up.
    * `at` is the normalised loop position of the peak, `seconds` the dwell time.
@@ -63,6 +69,7 @@ export function HeroStage({
   reduced,
   alt,
   rate = 1,
+  smoothing = DEFAULT_SMOOTHING,
   hold = null,
   onHoldChange,
 
@@ -92,6 +99,12 @@ export function HeroStage({
     setReady(false);
     setFailed(false);
   }, [clip, retryKey]);
+
+  // A stronger/weaker preference deserves a fresh attempt at interpolation
+  // even if the device backed off under the previous setting.
+  useEffect(() => {
+    setInterpOn(true);
+  }, [smoothing, clip, retryKey]);
 
   useEffect(() => {
     modeCb.current?.(mode);
@@ -161,7 +174,7 @@ export function HeroStage({
         slow -= 1;
       }
 
-      const plan = interpolationPlan(v.playbackRate || 1);
+      const plan = interpolationPlan(v.playbackRate || 1, SOURCE_FPS, SMOOTHING[smoothing]);
       if (!plan.enabled || v.paused || !(v.duration > 0)) {
         g.style.opacity = "0";
         raf = requestAnimationFrame(tick);
@@ -189,7 +202,7 @@ export function HeroStage({
       cancelAnimationFrame(raf);
       if (g) g.style.opacity = "0";
     };
-  }, [useFallback, ready, playing, reduced, interpOn, clip, retryKey]);
+  }, [useFallback, ready, playing, reduced, interpOn, clip, retryKey, smoothing]);
 
 
 

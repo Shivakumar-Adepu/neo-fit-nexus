@@ -22,12 +22,14 @@ import {
   SkipForward,
   Trophy,
   Volume2,
+  Waves,
   VolumeX,
   X,
 } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
 import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
 import { clipRate, holdProfile } from "@/lib/clip-tempo";
+import { SMOOTHING, useSmoothing } from "@/lib/smoothing";
 
 import { useClipHealth } from "@/hooks/use-clip-health";
 import { MuscleOverlay } from "@/components/flex/muscle-overlay";
@@ -96,6 +98,7 @@ function speak(
 function Session() {
   const navigate = useNavigate();
   const { reduced, setReduced } = useReducedMotionPref();
+  const { mode: smoothing, toggle: toggleSmoothing } = useSmoothing();
   const [hero, setHero] = useState<Avatar>(AVATARS[0]);
   const [workout, setWorkout] = useState<OnlineType>(ONLINE_TYPES[0]);
   const [mins, setMins] = useState(10);
@@ -468,7 +471,19 @@ function Session() {
               icon={<Accessibility className="size-4" />}
               label="Reduced motion"
             />
+            <ToggleChip
+              active={smoothing === "ultra"}
+              onClick={() => {
+                haptic(HAPTIC.tap);
+                toggleSmoothing();
+              }}
+              icon={<Waves className="size-4" />}
+              label={`Smoothing · ${SMOOTHING[smoothing].label}`}
+            />
           </div>
+          <p className="mt-2 text-[10px] tracking-widest text-muted-foreground uppercase">
+            {SMOOTHING[smoothing].hint}
+          </p>
 
           <FlexButton
             className={cn("mt-4", !reduced && "animate-glowpulse")}
@@ -592,6 +607,7 @@ function Session() {
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
         rate={clipRate(exercise.name, exercise.pose)}
+        smoothing={smoothing}
         hold={stageHold}
         onHoldChange={onHoldChange}
 
