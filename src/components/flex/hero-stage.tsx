@@ -114,14 +114,15 @@ export function HeroStage({
     const tick = () => {
       const v = useFallback ? null : videoRef.current;
       const usable = v && v.readyState >= 2 && !v.paused && v.duration > 0;
-      const loop = usable ? v.duration : CLIP_LOOP_SECONDS;
+      const loop = usable ? v.duration : CLIP_LOOP_SECONDS / rate;
       const t = usable ? v.currentTime : (performance.now() - start) / 1000;
       phaseCb.current?.(((t % loop) + loop) % loop / loop, Boolean(usable));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, clip, ready, useFallback]);
+  }, [playing, clip, ready, useFallback, rate]);
+
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black" aria-label={alt} role="img">
