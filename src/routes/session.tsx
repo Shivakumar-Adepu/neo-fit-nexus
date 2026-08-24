@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
 import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
-import { clipRate } from "@/lib/clip-tempo";
+import { clipRate, holdProfile } from "@/lib/clip-tempo";
 
 import { useClipHealth } from "@/hooks/use-clip-health";
 import { MuscleOverlay } from "@/components/flex/muscle-overlay";
@@ -592,6 +592,8 @@ function Session() {
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
         rate={clipRate(exercise.name, exercise.pose)}
+        hold={stageHold}
+        onHoldChange={onHoldChange}
 
         forceFallback={health === "unreachable"}
         retryKey={attempt}
