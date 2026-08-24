@@ -120,6 +120,76 @@ export function HeroStage({
     v.defaultPlaybackRate = safe;
   }, [rate, clip, ready, retryKey, useFallback]);
 
+  // ---------------------------------------------------------------------
+  // Adaptive frame interpolation.
+  // At slow tempos the browser repeats source frames, which reads as a stuck
+  // video. A second, seeked layer renders the *next* source frame and is
+  // cross-dissolved over the current one in proportion to the sub-frame
+  // position of the playhead, producing in-between images instead of
+  // duplicates. It disables itself if the device starts dropping frames.
+  // ---------------------------------------------------------------------
+  useEffect(() => {
+    if (useFallback || !ready || !playing || reduced || !interpOn) return;
+    const v = videoRef.current;
+    const g = ghostRef.current;
+    if (!v || !g) return;
+
+    let raf = 0;
+    let seekedTo = -1;
+    let slow = 0;
+    let last = performance.now();
+    g.muted = true;
+    g.pause();
+
+    const tick = () => {
+      const now = performance.now();
+      const dt = now - last;
+      last = now;
+      // Adaptive back-off: sustained long frames mean the blend costs more
+      // than the judder it hides.
+      if (dt > OVERLOAD_FRAME_MS) {
+        slow += 1;
+        if (slow > 24) {
+          g.style.opacity = "0";
+          setInterpOn(false);
+          return;
+        }
+      } else if (slow > 0) {
+        slow -= 1;
+      }
+
+      const plan = interpolationPlan(v.playbackRate || 1);
+      if (!plan.enabled || v.paused || !(v.duration > 0)) {
+        g.style.opacity = "0";
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+
+      const t = v.currentTime;
+      const index = Math.floor(t / plan.frameStep);
+      const frac = t / plan.frameStep - index;
+      const next = ((index + 1) * plan.frameStep) % v.duration;
+      if (Math.abs(next - seekedTo) > plan.frameStep / 4) {
+        seekedTo = next;
+        try {
+          g.currentTime = next;
+        } catch {
+          /* seek races are harmless */
+        }
+      }
+      g.style.opacity = String(blendCurve(frac) * plan.strength);
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (g) g.style.opacity = "0";
+    };
+  }, [useFallback, ready, playing, reduced, interpOn, clip, retryKey]);
+
+
+
 
   // Drive the coaching clock off the actual video playhead, one read per frame.
   // Static poses additionally park the playhead at the peak of the shape for
