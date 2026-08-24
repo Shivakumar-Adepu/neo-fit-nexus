@@ -62,6 +62,8 @@ export function HeroStage({
   reduced,
   alt,
   rate = 1,
+  hold = null,
+  onHoldChange,
 
   forceFallback,
   retryKey = 0,
@@ -73,6 +75,9 @@ export function HeroStage({
   phaseCb.current = onLoopPhase;
   const modeCb = useRef(onModeChange);
   modeCb.current = onModeChange;
+  const holdCb = useRef(onHoldChange);
+  holdCb.current = onHoldChange;
+
 
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
