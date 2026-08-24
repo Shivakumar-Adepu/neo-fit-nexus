@@ -133,8 +133,8 @@ export function HeroStage({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
+  }, [playing, clip, ready, useFallback, rate, reduced]);
 
-  }, [playing, clip, ready, useFallback]);
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black" aria-label={alt} role="img">
