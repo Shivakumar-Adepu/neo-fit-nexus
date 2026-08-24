@@ -33,6 +33,14 @@ type Props = {
 /** Give a clip this long to produce a decodable frame before we fall back. */
 const DECODE_TIMEOUT_MS = 7000;
 
+/** Slowest point of the eased rep curve (at the loop seam). */
+const EASE_FLOOR = 0.5;
+/** Mean of the sine ease curve, so the average tempo still matches `rate`. */
+const EASE_MEAN = EASE_FLOOR + (1 - EASE_FLOOR) * (2 / Math.PI);
+/** How much of the loop (each side of the seam) gets the softening fade. */
+const SEAM_WINDOW = 0.08;
+
+
 /**
  * Double-buffered video stage. The hero is always on screen: the outgoing clip
  * only fades out once the incoming clip is already playing, so there is never a
@@ -93,12 +101,14 @@ export function HeroStage({
   useEffect(() => {
     const v = videoRef.current;
     if (!v || useFallback) return;
-    if (v.playbackRate !== rate) v.playbackRate = rate;
     if (playing) void v.play().catch(() => undefined);
     else v.pause();
   }, [playing, clip, ready, useFallback, rate]);
 
   // Drive the coaching clock off the actual video playhead, one read per frame.
+  // The same frame also eases the playback rate: the clip decelerates as it
+  // approaches the loop seam and accelerates back out of it, so the trainer
+  // settles into and unwinds out of each pose instead of snapping upright.
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
@@ -108,12 +118,31 @@ export function HeroStage({
       const usable = v && v.readyState >= 2 && !v.paused && v.duration > 0;
       const loop = usable ? v.duration : CLIP_LOOP_SECONDS;
       const t = usable ? v.currentTime : (performance.now() - start) / 1000;
-      phaseCb.current?.(((t % loop) + loop) % loop / loop, Boolean(usable));
+      const phase = ((t % loop) + loop) % loop / loop;
+
+      if (v && usable && !reduced) {
+        // Sine ease-in-out across the loop: ~0.55x at the seam, ~1.2x mid-rep.
+        const eased = EASE_FLOOR + (1 - EASE_FLOOR) * Math.sin(Math.PI * phase);
+        const target = rate * (eased / EASE_MEAN);
+        // Smooth the change itself so the rate never steps.
+        const next = v.playbackRate + (target - v.playbackRate) * 0.12;
+        if (Math.abs(next - v.playbackRate) > 0.002) {
+          v.playbackRate = Math.min(4, Math.max(0.08, next));
+        }
+        // Soften the seam visually with a shallow fade through the wrap point.
+        const edge = Math.min(phase, 1 - phase) / SEAM_WINDOW;
+        v.style.opacity = String(0.82 + 0.18 * Math.min(1, edge));
+      } else if (v) {
+        v.style.opacity = "";
+      }
+
+      phaseCb.current?.(phase, Boolean(usable));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, clip, ready, useFallback]);
+  }, [playing, clip, ready, useFallback, rate, reduced]);
+
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black" aria-label={alt} role="img">
