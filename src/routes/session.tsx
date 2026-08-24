@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
 import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
+import { clipRate } from "@/lib/clip-tempo";
+
 import { useClipHealth } from "@/hooks/use-clip-health";
 import { MuscleOverlay } from "@/components/flex/muscle-overlay";
 
