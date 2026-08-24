@@ -95,6 +95,17 @@ export function HeroStage({
     else v.pause();
   }, [playing, clip, ready, useFallback]);
 
+  // Human tempo: hold-style poses and controlled reps are slowed down so the
+  // trainer never snaps out of a position faster than a real body could.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const safe = Math.min(4, Math.max(0.25, rate));
+    v.playbackRate = safe;
+    v.defaultPlaybackRate = safe;
+  }, [rate, clip, ready, retryKey, useFallback]);
+
+
   // Drive the coaching clock off the actual video playhead, one read per frame.
   useEffect(() => {
     if (!playing) return;
