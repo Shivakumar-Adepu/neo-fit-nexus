@@ -572,6 +572,8 @@ function Session() {
         playing={isPreview ? true : playing}
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
+        rate={clipRate(exercise.name, exercise.pose)}
+
         forceFallback={health === "unreachable"}
         retryKey={attempt}
         onModeChange={setStageMode}
