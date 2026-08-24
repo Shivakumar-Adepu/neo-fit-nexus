@@ -13,15 +13,16 @@
 
 /** Keyword → playback rate, evaluated in order (most specific first). */
 const RULES: Array<[RegExp, number]> = [
-  // Long holds and restorative work — should look almost still.
-  [/savasana|seated breath|cooldown|cool.?down|stretch|forward fold|fold/i, 0.45],
-  [/downward dog|warrior|wall sit|plank|hold/i, 0.5],
+  // Long holds and restorative work — slow, but never so slow that the clip
+  // starts to look like a stuttering slideshow instead of a moving body.
+  [/savasana|seated breath|cooldown|cool.?down|stretch|forward fold|fold/i, 0.6],
+  [/downward dog|warrior|wall sit|plank|hold/i, 0.65],
 
   // Breath-led flows and mobility.
-  [/cat ?\/? ?cow|activation|mobility|warm.?up|ritual|tapping/i, 0.65],
+  [/cat ?\/? ?cow|activation|mobility|warm.?up|ritual|tapping/i, 0.75],
 
   // Strength reps: slow enough to show a real lowering phase.
-  [/push.?up|dip|squat(?! pulse)|lunge|bridge|crunch|bicycle|sit.?up|row|curl/i, 0.7],
+  [/push.?up|dip|squat(?! pulse)|lunge|bridge|crunch|bicycle|sit.?up|row|curl/i, 0.8],
 
   // Genuinely explosive movements stay at native speed.
   [/burpee|jumping jack|jack|high knee|mountain climber|fast feet|skater|sprawl|sprint/i, 1],
