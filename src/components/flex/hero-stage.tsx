@@ -181,6 +181,9 @@ export function HeroStage({
 
 
 
+  const holdSeconds = hold?.seconds ?? 0;
+  const fallbackLoop = CLIP_LOOP_SECONDS / rate + holdSeconds;
+
   return (
     <div className="absolute inset-0 overflow-hidden bg-black" aria-label={alt} role="img">
       {/* Poster underlay — guarantees the hero is visible from frame zero.
@@ -197,7 +200,7 @@ export function HeroStage({
         }
         transition={
           useFallback && playing && !reduced
-            ? { duration: CLIP_LOOP_SECONDS / 2 / rate, repeat: Infinity, ease: "easeInOut" }
+            ? { duration: fallbackLoop / 2, repeat: Infinity, ease: "easeInOut" }
             : { duration: 0.3 }
         }
         className="absolute inset-0 size-full object-contain object-bottom"
@@ -239,7 +242,7 @@ export function HeroStage({
           <motion.div
             className="h-full bg-crimson"
             animate={{ width: ["0%", "100%"] }}
-            transition={{ duration: CLIP_LOOP_SECONDS / rate, repeat: Infinity, ease: "linear" }}
+            transition={{ duration: fallbackLoop, repeat: Infinity, ease: "linear" }}
           />
         </div>
       )}
