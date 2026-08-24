@@ -136,6 +136,23 @@ function Session() {
 
   const exercise = exercises[index] ?? exercises[0];
 
+  /** Automatic hold-pose detection for the current movement. */
+  const hold = useMemo(
+    () => holdProfile(exercise?.name ?? "", exercise?.pose),
+    [exercise?.name, exercise?.pose],
+  );
+  const stageHold = useMemo(
+    () => (hold ? { seconds: hold.seconds, at: hold.at } : null),
+    [hold],
+  );
+  const [holdLeft, setHoldLeft] = useState(0);
+  const onHoldChange = useCallback(
+    (holding: boolean, remaining: number) => setHoldLeft(holding ? remaining : 0),
+    [],
+  );
+
+
+
 
 
   /** Runtime health probe for the current clip URL (404 / network detection). */
