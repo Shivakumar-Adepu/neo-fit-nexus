@@ -36,7 +36,7 @@ const RULES: Array<[RegExp, number]> = [
 export function clipRate(name: string, pose?: string): number {
   const subject = `${name} ${pose ?? ""}`;
   for (const [pattern, rate] of RULES) if (pattern.test(subject)) return rate;
-  return 0.8;
+  return 0.85;
 }
 
 /* ------------------------------ Hold detection ----------------------------- */
