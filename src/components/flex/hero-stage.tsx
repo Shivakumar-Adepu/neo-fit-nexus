@@ -110,10 +110,12 @@ export function HeroStage({
 
   // Human tempo: hold-style poses and controlled reps are slowed down so the
   // trainer never snaps out of a position faster than a real body could.
+  // Floor at 0.5 — below that browsers show visibly repeated frames and the
+  // demonstration reads as a stuttering, stuck video rather than slow motion.
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    const safe = Math.min(4, Math.max(0.25, rate));
+    const safe = Math.min(4, Math.max(0.5, rate));
     v.playbackRate = safe;
     v.defaultPlaybackRate = safe;
   }, [rate, clip, ready, retryKey, useFallback]);
@@ -129,6 +131,8 @@ export function HeroStage({
     }
     let raf = 0;
     const start = performance.now();
+    /** Normal tempo for this movement (matches the playbackRate effect). */
+    const base = Math.min(4, Math.max(0.5, rate));
     /** Timestamp (ms) the current hold ends, or 0 when not holding. */
     let holdUntil = 0;
     /** False until the playhead has rewound past the anchor again. */
@@ -141,28 +145,38 @@ export function HeroStage({
 
       if (live && v && hold && hold.seconds > 0) {
         const anchor = Math.min(0.95, Math.max(0, hold.at)) * v.duration;
+        // A hold is a *breathing* pause, not a frozen frame: the clip keeps
+        // creeping forward at a crawl so the body still subtly moves, then
+        // eases back to the movement's normal tempo.
+        const crawl = Math.max(0.08, base * 0.12);
         if (holdUntil) {
           if (now >= holdUntil) {
             holdUntil = 0;
             armed = false;
             holdCb.current?.(false, 0);
+            v.playbackRate = base;
             void v.play().catch(() => undefined);
           } else {
-            if (!v.paused) v.pause();
-            holdCb.current?.(true, Math.ceil((holdUntil - now) / 1000));
+            const left = holdUntil - now;
+            // Ramp back up over the last 700ms so the exit is never abrupt.
+            const ease = left < 700 ? crawl + (base - crawl) * (1 - left / 700) : crawl;
+            if (Math.abs(v.playbackRate - ease) > 0.01) v.playbackRate = ease;
+            if (v.paused) void v.play().catch(() => undefined);
+            holdCb.current?.(true, Math.ceil(left / 1000));
             phaseCb.current?.(hold.at, true);
             raf = requestAnimationFrame(tick);
             return;
           }
         } else if (armed && v.currentTime >= anchor) {
           holdUntil = now + hold.seconds * 1000;
-          v.pause();
+          v.playbackRate = crawl;
           holdCb.current?.(true, hold.seconds);
           phaseCb.current?.(hold.at, true);
           raf = requestAnimationFrame(tick);
           return;
         } else if (!armed && v.currentTime < anchor) {
           armed = true;
+          if (Math.abs(v.playbackRate - base) > 0.01) v.playbackRate = base;
         }
       }
 
