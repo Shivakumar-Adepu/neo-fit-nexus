@@ -182,7 +182,7 @@ export function HeroStage({
           <motion.div
             className="h-full bg-crimson"
             animate={{ width: ["0%", "100%"] }}
-            transition={{ duration: CLIP_LOOP_SECONDS, repeat: Infinity, ease: "linear" }}
+            transition={{ duration: CLIP_LOOP_SECONDS / rate, repeat: Infinity, ease: "linear" }}
           />
         </div>
       )}
