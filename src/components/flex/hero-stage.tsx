@@ -143,28 +143,38 @@ export function HeroStage({
 
       if (live && v && hold && hold.seconds > 0) {
         const anchor = Math.min(0.95, Math.max(0, hold.at)) * v.duration;
+        // A hold is a *breathing* pause, not a frozen frame: the clip keeps
+        // creeping forward at a crawl so the body still subtly moves, then
+        // eases back to the movement's normal tempo.
+        const crawl = Math.max(0.08, base * 0.12);
         if (holdUntil) {
           if (now >= holdUntil) {
             holdUntil = 0;
             armed = false;
             holdCb.current?.(false, 0);
+            v.playbackRate = base;
             void v.play().catch(() => undefined);
           } else {
-            if (!v.paused) v.pause();
-            holdCb.current?.(true, Math.ceil((holdUntil - now) / 1000));
+            const left = holdUntil - now;
+            // Ramp back up over the last 700ms so the exit is never abrupt.
+            const ease = left < 700 ? crawl + (base - crawl) * (1 - left / 700) : crawl;
+            if (Math.abs(v.playbackRate - ease) > 0.01) v.playbackRate = ease;
+            if (v.paused) void v.play().catch(() => undefined);
+            holdCb.current?.(true, Math.ceil(left / 1000));
             phaseCb.current?.(hold.at, true);
             raf = requestAnimationFrame(tick);
             return;
           }
         } else if (armed && v.currentTime >= anchor) {
           holdUntil = now + hold.seconds * 1000;
-          v.pause();
+          v.playbackRate = crawl;
           holdCb.current?.(true, hold.seconds);
           phaseCb.current?.(hold.at, true);
           raf = requestAnimationFrame(tick);
           return;
         } else if (!armed && v.currentTime < anchor) {
           armed = true;
+          if (Math.abs(v.playbackRate - base) > 0.01) v.playbackRate = base;
         }
       }
 
