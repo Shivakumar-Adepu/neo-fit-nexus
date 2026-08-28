@@ -1,5 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
-import { bookingSchema, feedSchema, idSchema, type CloudBooking, type CloudJob } from "./jobs.schema";
+import {
+  bookingSchema,
+  feedSchema,
+  idSchema,
+  statusSchema,
+  type CloudBooking,
+  type CloudJob,
+} from "./jobs.schema";
 
 /**
  * Cloud dispatch board.
