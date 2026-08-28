@@ -153,45 +153,36 @@ function Doorstep() {
     navigate({ to: "/payment" });
   }
 
-  function useCurrentLocation() {
-    if (!("geolocation" in navigator)) {
+  async function useCurrentLocation() {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       toast.error("Location isn't available on this device.");
       return;
     }
     toast.loading("Finding you...", { id: "geo" });
-    navigator.geolocation.getCurrentPosition(
-      async (p) => {
-        try {
-          const found = await reverseGeocode({
-            data: { lat: p.coords.latitude, lng: p.coords.longitude },
-          });
-          if (!found.city && !found.area && !found.flat) {
-            toast.error("Couldn't read your address. Enter it manually.", { id: "geo" });
-            return;
-          }
-          setAddress((a) => ({
-            flat: found.flat || a.flat,
-            area: found.area || a.area,
-            city: found.city || a.city,
-            landmark: found.landmark || a.landmark,
-          }));
-          toast.success(found.display ? `Located: ${found.display}` : "Location detected", {
-            id: "geo",
-          });
-        } catch {
-          toast.error("Couldn't read your address. Enter it manually.", { id: "geo" });
-        }
-      },
-      (err) =>
-        toast.error(
-          err.code === err.PERMISSION_DENIED
-            ? "Location permission denied. Allow it or enter the address manually."
-            : "Couldn't get your location. Enter it manually.",
-          { id: "geo" },
-        ),
-      { timeout: 12000, enableHighAccuracy: true, maximumAge: 0 },
-    );
+    let pos: GeolocationPosition;
+    try {
+      pos = await getPosition();
+    } catch (e) {
+      const err = e as GeolocationPositionError;
+      toast.error(
+        err?.code === 1
+          ? "Location permission denied. Allow it in your browser settings, or enter the address manually."
+          : "Couldn't get a GPS fix. Move near a window or enter the address manually.",
+        { id: "geo" },
+      );
+      return;
+    }
+    const { latitude: lat, longitude: lng } = pos.coords;
+    const found = await resolveAddress(lat, lng);
+    setAddress((a) => ({
+      flat: found.flat || a.flat,
+      area: found.area || a.area,
+      city: found.city || a.city,
+      landmark: found.landmark || a.landmark,
+    }));
+    toast.success(found.display ? `Located: ${found.display}` : "Location detected", { id: "geo" });
   }
+
 
 
   return (
