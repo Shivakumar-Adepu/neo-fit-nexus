@@ -81,11 +81,6 @@ function cluster(map: L.Map, trainers: NearbyTrainer[], activeId?: string | null
     if (list.length === 1 || active) {
       const lead = active ?? list[0];
       nodes.push({ key: lead.id, pos: lead.pos, count: 1, trainer: lead });
-      for (const t of list) {
-        if (t !== lead && list.length > 1) {
-          // remaining members of this cell collapse into one bubble
-        }
-      }
       if (list.length > 1) {
         const rest = list.filter((t) => t !== lead);
         nodes.push({
