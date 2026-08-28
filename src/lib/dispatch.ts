@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { getBookings, type Booking } from "./flex-store";
-import { acceptJob, createJob, listJobs, pushFeed } from "./jobs.functions";
+import { getBookings, type Booking, type BookingStatus } from "./flex-store";
+import { listJobs } from "./jobs.functions";
+import { enqueue, flushOutbox } from "./sync";
 
 
 /* ---------------- UPI ---------------- */
@@ -99,14 +100,23 @@ export function getBooking(id: string): Booking | null {
 
 export function acceptBooking(id: string) {
   const next = updateBooking(id, { status: "Accepted", acceptedAt: new Date().toISOString() });
-  void acceptJob({ data: { id } }).catch(() => undefined);
+  enqueue("accept", { id }, `accept:${id}`);
+  return next;
+}
+
+/** Moves a booking along the live timeline and syncs it (offline-safe). */
+export function setBookingStage(id: string, status: BookingStatus) {
+  const current = getBooking(id);
+  if (!current || current.status === status) return current;
+  const next = updateBooking(id, { status });
+  enqueue("status", { id, status }, `status:${id}`);
   return next;
 }
 
 export function publishTrainerFeed(feed: TrainerFeed) {
   window.localStorage.setItem(FEED_KEY(feed.bookingId), JSON.stringify(feed));
   emit("feed");
-  void pushFeed({ data: feed }).catch(() => undefined);
+  enqueue("feed", feed, `feed:${feed.bookingId}`);
 }
 
 export function readTrainerFeed(bookingId: string): TrainerFeed | null {
@@ -126,7 +136,7 @@ export function readTrainerFeed(bookingId: string): TrainerFeed | null {
  * *different* phone is alerted, not just another tab of the same browser.
  */
 export function pushBookingToCloud(booking: Booking) {
-  void createJob({ data: booking as never }).catch(() => undefined);
+  enqueue("create", booking, `create:${booking.id}`);
 }
 
 /**
@@ -171,7 +181,8 @@ export function useCloudSync(intervalMs = 3000) {
   useEffect(() => {
     let stopped = false;
     const run = () => {
-      if (stopped || document.hidden) return;
+      if (stopped || document.hidden || !navigator.onLine) return;
+      void flushOutbox();
       void syncFromCloud().catch(() => undefined);
     };
     run();

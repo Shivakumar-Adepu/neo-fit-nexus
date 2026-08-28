@@ -5,7 +5,13 @@ import { BADGES } from "./heroes";
 const USER_KEY = "flex.user";
 const BOOKINGS_KEY = "flex.bookings";
 
-export type BookingStatus = "Pending" | "Accepted" | "Upcoming" | "Completed";
+export type BookingStatus =
+  | "Pending"
+  | "Accepted"
+  | "EnRoute"
+  | "Arrived"
+  | "Upcoming"
+  | "Completed";
 
 export type Booking = {
   id: string;
