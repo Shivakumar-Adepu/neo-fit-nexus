@@ -276,10 +276,21 @@ function Doorstep() {
                     >
                       <div
                         className={cn(
-                          "mb-6 h-16 rounded-2xl bg-gradient-to-br",
+                          "relative mb-6 h-20 overflow-hidden rounded-2xl bg-gradient-to-br",
                           w.grad,
                         )}
-                      />
+                      >
+                        <img
+                          src={w.img}
+                          alt={w.name}
+                          loading="lazy"
+                          className={cn(
+                            "absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500",
+                            active ? "scale-105" : "opacity-80",
+                          )}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                      </div>
                       <p className="font-display text-lg leading-tight uppercase">{w.name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{w.tag}</p>
                       {active && (
