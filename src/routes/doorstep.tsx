@@ -159,18 +159,39 @@ function Doorstep() {
     }
     toast.loading("Finding you...", { id: "geo" });
     navigator.geolocation.getCurrentPosition(
-      () => {
-        setAddress((a) => ({
-          ...a,
-          area: a.area || "Indiranagar",
-          city: a.city || "Bengaluru",
-        }));
-        toast.success("Location detected", { id: "geo" });
+      async (p) => {
+        try {
+          const found = await reverseGeocode({
+            data: { lat: p.coords.latitude, lng: p.coords.longitude },
+          });
+          if (!found.city && !found.area && !found.flat) {
+            toast.error("Couldn't read your address. Enter it manually.", { id: "geo" });
+            return;
+          }
+          setAddress((a) => ({
+            flat: found.flat || a.flat,
+            area: found.area || a.area,
+            city: found.city || a.city,
+            landmark: found.landmark || a.landmark,
+          }));
+          toast.success(found.display ? `Located: ${found.display}` : "Location detected", {
+            id: "geo",
+          });
+        } catch {
+          toast.error("Couldn't read your address. Enter it manually.", { id: "geo" });
+        }
       },
-      () => toast.error("Couldn't get your location. Enter it manually.", { id: "geo" }),
-      { timeout: 8000 },
+      (err) =>
+        toast.error(
+          err.code === err.PERMISSION_DENIED
+            ? "Location permission denied. Allow it or enter the address manually."
+            : "Couldn't get your location. Enter it manually.",
+          { id: "geo" },
+        ),
+      { timeout: 12000, enableHighAccuracy: true, maximumAge: 0 },
     );
   }
+
 
   return (
     <main className="flex min-h-dvh flex-col px-5 pt-6 pb-28">
