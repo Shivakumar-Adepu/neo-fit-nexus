@@ -14,7 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      jobs: {
+        Row: {
+          accepted_at: string | null
+          booking: Json
+          city: string | null
+          created_at: string
+          feed: Json | null
+          id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          booking: Json
+          city?: string | null
+          created_at?: string
+          feed?: Json | null
+          id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          booking?: Json
+          city?: string | null
+          created_at?: string
+          feed?: Json | null
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
