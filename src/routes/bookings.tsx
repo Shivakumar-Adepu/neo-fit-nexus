@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PushToggle } from "@/components/flex/push-toggle";
 import { motion } from "motion/react";
 import { CalendarClock, MapPin, Navigation, Repeat, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -41,6 +42,10 @@ function Bookings() {
     <>
       <Screen>
         <Title sub="Every session you've booked, in one timeline.">My Bookings</Title>
+
+        <div className="mb-4 -mt-2">
+          <PushToggle />
+        </div>
 
         {!hydrated && (
           <div className="space-y-4">
