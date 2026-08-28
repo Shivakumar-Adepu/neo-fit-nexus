@@ -17,7 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
-import { reverseGeocode } from "@/lib/geocode.functions";
+import { getPosition, resolveAddress } from "@/lib/geocode";
 import {
   Chip,
   Field,
