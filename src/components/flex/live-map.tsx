@@ -46,8 +46,9 @@ export default function LiveMap({ dest, trainer, heading = 0, trainerName }: Pro
       zoomControl: false,
       attributionControl: false,
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
+      className: "flex-dark-tiles",
     }).addTo(m);
     L.marker([dest.lat, dest.lng], { icon: destIcon }).addTo(m);
     L.circle([dest.lat, dest.lng], {

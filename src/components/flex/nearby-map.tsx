@@ -46,8 +46,9 @@ export default function NearbyMap({ dest, trainers, activeId }: Props) {
       attributionControl: false,
       preferCanvas: true,
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
+      className: "flex-dark-tiles",
     }).addTo(m);
     L.marker([dest.lat, dest.lng], { icon: youIcon }).addTo(m);
     L.circle([dest.lat, dest.lng], {
