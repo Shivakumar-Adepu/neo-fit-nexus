@@ -64,7 +64,7 @@ function Matching() {
         >
           <NearbyMap dest={dest} trainers={trainers} activeId={activeId} />
         </Suspense>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-background to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-background via-background/75 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52vh] bg-gradient-to-t from-background via-background/85 to-transparent" />
       </div>
 
