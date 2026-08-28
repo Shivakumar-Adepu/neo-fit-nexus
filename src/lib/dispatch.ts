@@ -96,12 +96,15 @@ export function getBooking(id: string): Booking | null {
 }
 
 export function acceptBooking(id: string) {
-  return updateBooking(id, { status: "Accepted", acceptedAt: new Date().toISOString() });
+  const next = updateBooking(id, { status: "Accepted", acceptedAt: new Date().toISOString() });
+  void acceptJob({ data: { id } }).catch(() => undefined);
+  return next;
 }
 
 export function publishTrainerFeed(feed: TrainerFeed) {
   window.localStorage.setItem(FEED_KEY(feed.bookingId), JSON.stringify(feed));
   emit("feed");
+  void pushFeed({ data: feed }).catch(() => undefined);
 }
 
 export function readTrainerFeed(bookingId: string): TrainerFeed | null {
@@ -113,6 +116,73 @@ export function readTrainerFeed(bookingId: string): TrainerFeed | null {
     return null;
   }
 }
+
+/* ---------------- Cloud sync (real-time across devices) ---------------- */
+
+/**
+ * Publish a freshly paid booking to the shared cloud board so a trainer on a
+ * *different* phone is alerted, not just another tab of the same browser.
+ */
+export function pushBookingToCloud(booking: Booking) {
+  void createJob({ data: booking as never }).catch(() => undefined);
+}
+
+/**
+ * Pull the shared board down and merge it into local state. Cloud wins on
+ * status (accepted/completed) and on the trainer's live position; anything the
+ * device knows about but the cloud doesn't is kept, so the app still works
+ * offline and simply catches up when the network returns.
+ */
+export async function syncFromCloud() {
+  if (typeof window === "undefined") return;
+  const jobs = await listJobs();
+  const local = getBookings();
+  const byId = new Map(local.map((b) => [b.id, b] as const));
+  let changed = false;
+
+  for (const job of jobs) {
+    const remote = job.booking as unknown as Booking;
+    const existing = byId.get(remote.id);
+    if (!existing || JSON.stringify(existing) !== JSON.stringify(remote)) {
+      byId.set(remote.id, { ...existing, ...remote });
+      changed = true;
+    }
+    if (job.feed) {
+      const key = FEED_KEY(job.feed.bookingId);
+      const raw = JSON.stringify(job.feed);
+      if (window.localStorage.getItem(key) !== raw) {
+        window.localStorage.setItem(key, raw);
+        changed = true;
+      }
+    }
+  }
+
+  if (!changed) return;
+  const merged = [...byId.values()].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+  writeBookings(merged);
+}
+
+/** Polls the shared board so both sides stay live without a page refresh. */
+export function useCloudSync(intervalMs = 3000) {
+  useEffect(() => {
+    let stopped = false;
+    const run = () => {
+      if (stopped || document.hidden) return;
+      void syncFromCloud().catch(() => undefined);
+    };
+    run();
+    const timer = window.setInterval(run, intervalMs);
+    document.addEventListener("visibilitychange", run);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", run);
+    };
+  }, [intervalMs]);
+}
+
 
 /* ---------------- Hooks ---------------- */
 
