@@ -13,6 +13,7 @@ import {
   DEFAULT_DEST,
   UPI_APPS,
   UPI_ID,
+  pushBookingToCloud,
   upiAppUri,
   upiUri,
   type LatLng,
@@ -88,15 +89,18 @@ function Payment() {
     setSubmitting(true);
     haptic();
     const id = `flx-${Date.now()}`;
-    addBooking({
+    const booking = {
       ...draft,
       id,
-      status: "Pending",
+      status: "Pending" as const,
       createdAt: new Date().toISOString(),
       paymentRef: ref,
       paymentMethod: "UPI",
       dest,
-    });
+    };
+    addBooking(booking);
+    // Broadcast to the live dispatch board so trainers on other devices see it.
+    pushBookingToCloud(booking);
     window.sessionStorage.removeItem("flex.draft");
     setTimeout(() => {
       toast.success("Payment received · receipt generated");

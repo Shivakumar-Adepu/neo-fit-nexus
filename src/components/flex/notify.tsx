@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { getBookings, type Booking } from "@/lib/flex-store";
-import { onDispatch } from "@/lib/dispatch";
+import { onDispatch, useCloudSync } from "@/lib/dispatch";
 import { useSession } from "@/lib/auth";
+
 import { haptic, HAPTIC } from "@/lib/haptics";
 
 /**
@@ -15,6 +16,11 @@ export function BookingNotifier() {
   const { session } = useSession();
   const seen = useRef<Map<string, string> | null>(null);
   const role = session?.role ?? "trainee";
+
+  // Keeps this device in step with the shared cloud board, so a booking made
+  // on one phone reaches the trainer's phone within a few seconds.
+  useCloudSync();
+
 
   useEffect(() => {
     const snapshot = (list: Booking[]) => new Map(list.map((b) => [b.id, b.status]));
