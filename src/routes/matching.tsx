@@ -68,7 +68,7 @@ function Matching() {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52vh] bg-gradient-to-t from-background via-background/85 to-transparent" />
       </div>
 
-      <header className="relative z-10 flex items-center gap-3 px-5 pt-6">
+      <header className="relative z-10 mx-4 mt-5 flex items-center gap-3 rounded-3xl glass-strong px-4 py-3">
         <span className="relative flex size-2.5">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-success/70" />
           <span className="relative inline-flex size-2.5 rounded-full bg-success" />
@@ -81,6 +81,7 @@ function Matching() {
         </div>
         <SyncBadge className="ml-auto shrink-0" />
       </header>
+
 
       <div className="relative z-10 mt-[38vh] px-5 pb-10">
         <div className="mb-4 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
