@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { getBookings, type Booking } from "@/lib/flex-store";
 import { onDispatch, useCloudSync } from "@/lib/dispatch";
 import { useSession } from "@/lib/auth";
+import { useSyncEngine } from "@/lib/sync";
 
 import { haptic, HAPTIC } from "@/lib/haptics";
 
@@ -20,6 +21,8 @@ export function BookingNotifier() {
   // Keeps this device in step with the shared cloud board, so a booking made
   // on one phone reaches the trainer's phone within a few seconds.
   useCloudSync();
+  // Retries anything queued while the device was offline.
+  useSyncEngine();
 
 
   useEffect(() => {
@@ -37,6 +40,18 @@ export function BookingNotifier() {
           haptic(HAPTIC.start);
           toast.info("New booking request", {
             description: `A trainee booked you — ${b.date} at ${b.time}. Accept it from your dashboard.`,
+          });
+        }
+        if (before && b.status === "EnRoute" && role !== "trainer") {
+          haptic(HAPTIC.start);
+          toast.info("Trainer is on the way", {
+            description: "Track their live location and ETA on the map.",
+          });
+        }
+        if (before && b.status === "Arrived" && role !== "trainer") {
+          haptic(HAPTIC.complete);
+          toast.success("Your trainer has arrived", {
+            description: "They're at your door — time to train.",
           });
         }
         if (before && b.status === "Accepted" && role !== "trainer") {

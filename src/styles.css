@@ -195,3 +195,11 @@
 .leaflet-tooltip::before {
   display: none;
 }
+
+/* Dark-mode basemap: neutral OSM tiles tinted to match the cyberpunk theme. */
+.flex-dark-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.5) contrast(1.15) saturate(0.35);
+}
+.leaflet-container {
+  background: #08080a;
+}

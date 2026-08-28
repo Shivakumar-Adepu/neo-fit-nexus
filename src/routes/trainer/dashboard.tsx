@@ -7,9 +7,12 @@ import { Chip, EmptyState, FlexButton, GlassCard, Screen, Title } from "@/compon
 import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
 import { inr, type Booking } from "@/lib/flex-store";
 import { haptic } from "@/lib/haptics";
+import { BookingTimeline, stageOf } from "@/components/flex/booking-timeline";
+import { SyncBadge } from "@/components/flex/sync-badge";
 import {
   DEFAULT_DEST,
   acceptBooking,
+  setBookingStage,
   etaMinutes,
   haversineKm,
   offsetKm,
@@ -39,7 +42,13 @@ export const Route = createFileRoute("/trainer/dashboard")({
 
 function TrainerDashboard() {
   const bookings = useDispatchBookings();
-  const jobs = bookings.filter((b) => b.status === "Pending" || b.status === "Accepted");
+  const jobs = bookings.filter(
+    (b) =>
+      b.status === "Pending" ||
+      b.status === "Accepted" ||
+      b.status === "EnRoute" ||
+      b.status === "Arrived",
+  );
   const pending = jobs.filter((b) => b.status === "Pending");
   const seen = useRef<Set<string>>(new Set());
   const [liveId, setLiveId] = useState<string | null>(null);
@@ -70,6 +79,7 @@ function TrainerDashboard() {
         <p className="text-xs tracking-widest text-muted-foreground uppercase">
           Online · {pending.length} new request{pending.length === 1 ? "" : "s"}
         </p>
+        <SyncBadge className="ml-auto" />
       </div>
 
       {jobs.length === 0 && (
@@ -152,6 +162,17 @@ function JobCard({
   }, [live, gps, booking.id, dest]);
 
   const km = pos ? haversineKm(pos, dest) : null;
+  const stage = stageOf(booking.status, live);
+
+  // Auto-completes the timeline for both devices when the trainer reaches the door.
+  useEffect(() => {
+    if (km === null || !live) return;
+    if (km < 0.08) {
+      if (booking.status !== "Arrived") setBookingStage(booking.id, "Arrived");
+    } else if (booking.status === "Accepted") {
+      setBookingStage(booking.id, "EnRoute");
+    }
+  }, [km, live, booking.id, booking.status]);
 
   return (
     <motion.div
@@ -180,7 +201,9 @@ function JobCard({
           </span>
         </p>
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        <BookingTimeline className="mt-5" stage={stage} />
+
+        <div className="mt-4 flex flex-wrap gap-2">
           <Chip tone={booking.status === "Accepted" ? "red" : undefined}>{booking.status}</Chip>
           <Chip>{TRAINER_MAP[booking.trainerId]?.name ?? "Unassigned"}</Chip>
           <Chip>
@@ -212,6 +235,7 @@ function JobCard({
             onClick={() => {
               haptic(14);
               onLive();
+              setBookingStage(booking.id, "EnRoute");
               toast.success("You're on the way · live tracking started");
             }}
           >

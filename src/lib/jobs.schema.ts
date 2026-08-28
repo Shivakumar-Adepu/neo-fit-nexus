@@ -21,7 +21,7 @@ export const bookingSchema = z
       landmark: z.string().max(160),
     }),
     total: z.number().min(0).max(1000000),
-    status: z.enum(["Pending", "Accepted", "Upcoming", "Completed"]),
+    status: z.enum(["Pending", "Accepted", "EnRoute", "Arrived", "Upcoming", "Completed"]),
     createdAt: z.string().max(40),
     acceptedAt: z.string().max(40).optional(),
     paymentRef: z.string().max(64).optional(),
@@ -38,6 +38,11 @@ export const feedSchema = z.object({
 });
 
 export const idSchema = z.object({ id: z.string().max(64) });
+
+export const statusSchema = z.object({
+  id: z.string().max(64),
+  status: z.enum(["Pending", "Accepted", "EnRoute", "Arrived", "Upcoming", "Completed"]),
+});
 
 export type CloudBooking = z.infer<typeof bookingSchema>;
 export type CloudFeed = z.infer<typeof feedSchema>;

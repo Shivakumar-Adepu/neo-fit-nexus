@@ -1,5 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
-import { bookingSchema, feedSchema, idSchema, type CloudBooking, type CloudJob } from "./jobs.schema";
+import {
+  bookingSchema,
+  feedSchema,
+  idSchema,
+  statusSchema,
+  type CloudBooking,
+  type CloudJob,
+} from "./jobs.schema";
 
 /**
  * Cloud dispatch board.
@@ -70,6 +77,27 @@ export const pushFeed = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("jobs").update({ feed: data }).eq("id", data.bookingId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Trainer side: move a job along the timeline (en route, arrived, completed). */
+export const setJobStatus = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => statusSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error: readErr } = await supabaseAdmin
+      .from("jobs")
+      .select("booking")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (readErr) throw new Error(readErr.message);
+    if (!row) return { ok: false };
+    const booking = { ...(row.booking as unknown as CloudBooking), status: data.status };
+    const { error } = await supabaseAdmin
+      .from("jobs")
+      .update({ status: data.status, booking })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

@@ -6,8 +6,11 @@ import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
 import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
 import { inr, useHydrated } from "@/lib/flex-store";
 import { haptic } from "@/lib/haptics";
+import { BookingTimeline, stageOf } from "@/components/flex/booking-timeline";
+import { SyncBadge } from "@/components/flex/sync-badge";
 import {
   DEFAULT_DEST,
+  setBookingStage,
   bearing,
   etaMinutes,
   haversineKm,
@@ -54,7 +57,23 @@ function Track() {
     () => (trainer && prev ? bearing(prev, trainer) : 0),
     [trainer, prev],
   );
-  const arrived = km !== null && km < 0.08;
+  const moving = !!trainer && !!feed && Date.now() - feed.at < 120000;
+  const arrived =
+    booking?.status === "Arrived" ||
+    booking?.status === "Completed" ||
+    (km !== null && km < 0.08);
+  const stage = stageOf(booking?.status ?? "Pending", moving);
+
+  // The map is the source of truth for arrival: once the trainer is at the
+  // door the timeline completes on both devices automatically.
+  useEffect(() => {
+    if (!booking || km === null) return;
+    if (km < 0.08 && booking.status !== "Arrived" && booking.status !== "Completed") {
+      setBookingStage(booking.id, "Arrived");
+    } else if (km >= 0.08 && booking.status === "Accepted" && moving) {
+      setBookingStage(booking.id, "EnRoute");
+    }
+  }, [booking, km, moving]);
 
   if (!hydrated) {
     return (
@@ -115,6 +134,7 @@ function Track() {
           </p>
           <h1 className="truncate font-display text-xl uppercase">Live tracking</h1>
         </div>
+        <SyncBadge className="ml-auto shrink-0" />
       </header>
 
       <div className="relative z-10 mt-[45vh] px-5 pb-8">
@@ -134,6 +154,11 @@ function Track() {
                 <p className="mt-2 text-sm text-muted-foreground">
                   Payment confirmed. Your request is broadcasting to certified trainers nearby.
                 </p>
+                <BookingTimeline
+                  className="mt-6"
+                  stage={stage}
+                  eta="Waiting for a trainer to accept"
+                />
                 <FlexButton
                   variant="glass"
                   className="mt-5"
@@ -151,6 +176,17 @@ function Track() {
               transition={{ type: "spring", stiffness: 150, damping: 20 }}
             >
               <GlassCard glow>
+                <BookingTimeline
+                  className="mb-5"
+                  stage={stage}
+                  eta={
+                    arrived
+                      ? "Your trainer is at your door"
+                      : km !== null
+                        ? `About ${etaMinutes(km)} min away · ${km.toFixed(1)} km`
+                        : "Trainer accepted · waiting for trip start"
+                  }
+                />
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
