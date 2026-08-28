@@ -22,6 +22,7 @@ export type FlexUser = {
 export const WORKOUTS = [
   {
     id: "yoga",
+    img: imgYoga,
     name: "Yoga",
     tag: "Flow & mobility",
     emojiless: "Balance",
@@ -30,6 +31,7 @@ export const WORKOUTS = [
   },
   {
     id: "strength",
+    img: imgStrength,
     name: "Body Strength",
     tag: "Bodyweight power",
     emojiless: "Power",
@@ -38,6 +40,7 @@ export const WORKOUTS = [
   },
   {
     id: "dance",
+    img: imgDance,
     name: "Dance Fitness",
     tag: "Cardio groove",
     emojiless: "Rhythm",
@@ -46,6 +49,7 @@ export const WORKOUTS = [
   },
   {
     id: "emom",
+    img: imgEmom,
     name: "EMOM",
     tag: "Every minute on the minute",
     emojiless: "Intensity",
@@ -54,6 +58,7 @@ export const WORKOUTS = [
   },
   {
     id: "gym",
+    img: imgGym,
     name: "Gym Workout",
     tag: "Weights & hypertrophy",
     emojiless: "Muscle",
