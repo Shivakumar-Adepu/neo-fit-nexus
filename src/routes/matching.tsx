@@ -1,11 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { Check, Loader2, MapPin, Star } from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { Check, Loader2, MapPin, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
 import { SyncBadge } from "@/components/flex/sync-badge";
 import { DEFAULT_DEST } from "@/lib/dispatch";
-import { useNearbyTrainers } from "@/lib/nearby";
+import {
+  DEFAULT_FILTERS,
+  filterTrainers,
+  useNearbyTrainers,
+  type SortKey,
+  type TrainerFilters,
+} from "@/lib/nearby";
 import { haptic } from "@/lib/haptics";
 import type { Draft } from "./doorstep";
 
@@ -18,7 +24,7 @@ export const Route = createFileRoute("/matching")({
       {
         name: "description",
         content:
-          "See every certified Flex trainer available around your address on a live map, with distance and arrival time before you book.",
+          "Search certified Flex trainers around your address on a live map, sorted by fastest arrival, nearest distance or rating.",
       },
       { property: "og:title", content: "Trainers Near You — Flex" },
       { property: "og:description", content: "Live map of available doorstep trainers near you." },
@@ -29,28 +35,57 @@ export const Route = createFileRoute("/matching")({
   component: Matching,
 });
 
+const SORTS: { id: SortKey; label: string }[] = [
+  { id: "eta", label: "Fastest ETA" },
+  { id: "distance", label: "Nearest" },
+  { id: "rating", label: "Top rated" },
+];
+
+const RADII = [2, 3, 5];
+
 function Matching() {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [filters, setFilters] = useState<TrainerFilters>(DEFAULT_FILTERS);
+  const [query, setQuery] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     const raw = window.sessionStorage.getItem("flex.draft");
     if (raw) setDraft(JSON.parse(raw) as Draft);
   }, []);
 
+  // Debounced search keeps typing smooth while the map re-clusters.
+  useEffect(() => {
+    const t = window.setTimeout(() => setFilters((f) => ({ ...f, query })), 220);
+    return () => window.clearTimeout(t);
+  }, [query]);
+
   const dest = DEFAULT_DEST;
-  const trainers = useNearbyTrainers(dest);
+  const all = useNearbyTrainers(dest);
+  const trainers = useMemo(() => filterTrainers(all, filters), [all, filters]);
 
   useEffect(() => {
-    if (!activeId && trainers.length) setActiveId(draft?.trainerId ?? trainers[0].id);
-  }, [activeId, trainers, draft]);
+    if (!trainers.length) return;
+    if (!activeId || !trainers.some((t) => t.id === activeId)) setActiveId(trainers[0].id);
+  }, [activeId, trainers]);
 
   const active = useMemo(
     () => trainers.find((t) => t.id === activeId) ?? trainers[0],
     [trainers, activeId],
   );
+
+  const select = useCallback((id: string) => {
+    haptic(10);
+    setActiveId(id);
+  }, []);
+
+  const patch = (p: Partial<TrainerFilters>) => {
+    haptic(8);
+    setFilters((f) => ({ ...f, ...p }));
+  };
 
   return (
     <main className="relative min-h-dvh">
@@ -62,9 +97,9 @@ function Matching() {
             </div>
           }
         >
-          <NearbyMap dest={dest} trainers={trainers} activeId={activeId} />
+          <NearbyMap dest={dest} trainers={trainers} activeId={activeId} onSelect={select} />
         </Suspense>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-background via-background/75 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-52 bg-gradient-to-b from-background via-background/75 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52vh] bg-gradient-to-t from-background via-background/85 to-transparent" />
       </div>
 
@@ -75,24 +110,89 @@ function Matching() {
         </span>
         <div className="min-w-0">
           <p className="text-[10px] font-bold tracking-[0.2em] text-crimson uppercase">
-            {trainers.length} trainers available
+            {trainers.length} trainer{trainers.length === 1 ? "" : "s"} nearby
           </p>
-          <h1 className="truncate font-display text-xl uppercase">Near {draft?.address.area ?? "you"}</h1>
+          <h1 className="truncate font-display text-xl uppercase">
+            Near {draft?.address.area ?? "you"}
+          </h1>
         </div>
         <SyncBadge className="ml-auto shrink-0" />
       </header>
 
+      <div className="relative z-10 mx-4 mt-3 space-y-2">
+        <div className="flex items-center gap-2 rounded-2xl glass-strong px-3 py-2">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search trainer or speciality"
+            aria-label="Search trainers"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+          {query && (
+            <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
+              <X className="size-4 text-muted-foreground" />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Toggle filters"
+            onClick={() => {
+              haptic(8);
+              setShowFilters((v) => !v);
+            }}
+            className={`tap rounded-xl px-2 py-1 ${showFilters ? "grad-red text-primary-foreground" : ""}`}
+          >
+            <SlidersHorizontal className="size-4" />
+          </button>
+        </div>
 
-      <div className="relative z-10 mt-[38vh] px-5 pb-10">
+        <AnimatePresence initial={false}>
+          {showFilters && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="flex flex-wrap gap-2 pb-1">
+                {SORTS.map((s) => (
+                  <FilterChip
+                    key={s.id}
+                    on={filters.sort === s.id}
+                    onClick={() => patch({ sort: s.id })}
+                  >
+                    {s.label}
+                  </FilterChip>
+                ))}
+                <FilterChip
+                  on={filters.onlyAvailable}
+                  onClick={() => patch({ onlyAvailable: !filters.onlyAvailable })}
+                >
+                  Available now
+                </FilterChip>
+                {RADII.map((r) => (
+                  <FilterChip
+                    key={r}
+                    on={filters.maxKm === r}
+                    onClick={() => patch({ maxKm: filters.maxKm === r ? null : r })}
+                  >
+                    Within {r} km
+                  </FilterChip>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className="relative z-10 mt-[30vh] px-5 pb-10">
         <div className="mb-4 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {trainers.map((t) => (
+          {trainers.slice(0, 12).map((t) => (
             <button
               key={t.id}
               type="button"
-              onClick={() => {
-                haptic(10);
-                setActiveId(t.id);
-              }}
+              onClick={() => select(t.id)}
               className={`tap flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-left ${
                 activeId === t.id ? "grad-red text-primary-foreground" : "glass-strong"
               }`}
@@ -108,10 +208,17 @@ function Matching() {
               <span className="text-xs leading-tight font-bold uppercase">
                 {t.name}
                 <br />
-                <span className="text-[10px] opacity-80">{t.minutes} min</span>
+                <span className="text-[10px] opacity-80">
+                  {t.minutes} min · {t.km.toFixed(1)} km
+                </span>
               </span>
             </button>
           ))}
+          {trainers.length === 0 && (
+            <p className="rounded-2xl glass-strong px-4 py-3 text-sm text-muted-foreground">
+              No trainers match these filters — widen the distance or clear the search.
+            </p>
+          )}
         </div>
 
         <AnimatePresence mode="wait">
@@ -148,9 +255,9 @@ function Matching() {
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Chip tone="red">
+                  <Chip tone={active.available ? "red" : undefined}>
                     <MapPin className="mr-1 inline size-3" />
-                    Available now
+                    {active.available ? "Available now" : "Finishing a session"}
                   </Chip>
                   <Chip>Verified</Chip>
                 </div>
@@ -160,7 +267,11 @@ function Matching() {
         </AnimatePresence>
 
         {accepted ? (
-          <motion.div initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mt-6">
+          <motion.div
+            initial={{ scale: 0.94, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="mt-6"
+          >
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-success/15 px-4 py-2 text-sm font-bold text-success">
               <Check className="size-4" /> Trainer locked · on the way
             </p>
@@ -169,6 +280,7 @@ function Matching() {
         ) : (
           <FlexButton
             className="mt-5 animate-glowpulse"
+            disabled={!active}
             onClick={() => {
               haptic(16);
               setAccepted(true);
@@ -179,5 +291,28 @@ function Matching() {
         )}
       </div>
     </main>
+  );
+}
+
+function FilterChip({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`tap rounded-full px-3 py-1.5 text-xs font-bold uppercase ${
+        on ? "grad-red text-primary-foreground" : "glass-strong text-muted-foreground"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
