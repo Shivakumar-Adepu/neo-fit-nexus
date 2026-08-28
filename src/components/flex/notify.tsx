@@ -6,6 +6,7 @@ import { useSession } from "@/lib/auth";
 import { useSyncEngine } from "@/lib/sync";
 
 import { haptic, HAPTIC } from "@/lib/haptics";
+import { notifyPush } from "@/lib/push";
 
 /**
  * Global booking notifier — keeps both sides of a doorstep booking in sync:
@@ -41,11 +42,17 @@ export function BookingNotifier() {
           toast.info("New booking request", {
             description: `A trainee booked you — ${b.date} at ${b.time}. Accept it from your dashboard.`,
           });
+          void notifyPush("New booking request", `${b.date} at ${b.time} — tap to accept.`, {
+            url: "/trainer/dashboard",
+          });
         }
         if (before && b.status === "EnRoute" && role !== "trainer") {
           haptic(HAPTIC.start);
           toast.info("Trainer is on the way", {
             description: "Track their live location and ETA on the map.",
+          });
+          void notifyPush("Trainer is on the way", "Track their live location and ETA.", {
+            url: `/track/${b.id}`,
           });
         }
         if (before && b.status === "Arrived" && role !== "trainer") {
@@ -53,11 +60,17 @@ export function BookingNotifier() {
           toast.success("Your trainer has arrived", {
             description: "They're at your door — time to train.",
           });
+          void notifyPush("Your trainer has arrived", "They're at your door — time to train.", {
+            url: `/track/${b.id}`,
+          });
         }
         if (before && b.status === "Accepted" && role !== "trainer") {
           haptic(HAPTIC.complete);
           toast.success("Trainer accepted your booking", {
             description: `Confirmed for ${b.date} at ${b.time}. You can track them live now.`,
+          });
+          void notifyPush("Booking accepted", `Confirmed for ${b.date} at ${b.time}.`, {
+            url: `/track/${b.id}`,
           });
         }
       }
