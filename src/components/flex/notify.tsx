@@ -17,6 +17,11 @@ export function BookingNotifier() {
   const seen = useRef<Map<string, string> | null>(null);
   const role = session?.role ?? "trainee";
 
+  // Keeps this device in step with the shared cloud board, so a booking made
+  // on one phone reaches the trainer's phone within a few seconds.
+  useCloudSync();
+
+
   useEffect(() => {
     const snapshot = (list: Booking[]) => new Map(list.map((b) => [b.id, b.status]));
 
