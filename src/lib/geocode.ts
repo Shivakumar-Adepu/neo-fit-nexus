@@ -114,3 +114,99 @@ export function getPosition(): Promise<GeolocationPosition> {
     return ask(false, 15000);
   });
 }
+
+export type AddressSuggestion = ResolvedAddress & { lat: number; lng: number };
+
+/** Forward-geocode a free-text query into address suggestions (Nominatim + Photon fallback). */
+export async function searchAddress(
+  query: string,
+  near?: { lat: number; lng: number },
+): Promise<AddressSuggestion[]> {
+  const q = query.trim();
+  if (q.length < 3) return [];
+
+  const t = withTimeout(9000);
+  try {
+    const url = new URL("https://nominatim.openstreetmap.org/search");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("addressdetails", "1");
+    url.searchParams.set("limit", "8");
+    url.searchParams.set("q", q);
+    const res = await fetch(url.toString(), {
+      headers: { Accept: "application/json" },
+      signal: t.signal,
+    });
+    if (res.ok) {
+      const rows = (await res.json()) as {
+        lat: string;
+        lon: string;
+        display_name?: string;
+        name?: string;
+        address?: Record<string, string>;
+      }[];
+      const out = rows.map((r) => {
+        const a = r.address ?? {};
+        const road = a["road"] ?? a["pedestrian"] ?? a["residential"] ?? "";
+        const flat = [a["house_number"], a["building"] ?? a["amenity"] ?? r.name ?? road]
+          .filter(Boolean)
+          .join(" ");
+        return {
+          flat: flat || road,
+          area:
+            a["neighbourhood"] ?? a["suburb"] ?? a["village"] ?? a["town"] ?? a["city_district"] ?? road,
+          city: a["city"] ?? a["town"] ?? a["state_district"] ?? a["county"] ?? a["state"] ?? "",
+          landmark: a["amenity"] ?? a["shop"] ?? a["office"] ?? "",
+          display: r.display_name ?? q,
+          lat: Number(r.lat),
+          lng: Number(r.lon),
+        } satisfies AddressSuggestion;
+      });
+      if (out.length) return out;
+    }
+  } catch {
+    /* fall through */
+  } finally {
+    t.done();
+  }
+
+  const t2 = withTimeout(9000);
+  try {
+    const url = new URL("https://photon.komoot.io/api/");
+    url.searchParams.set("q", q);
+    url.searchParams.set("limit", "8");
+    if (near) {
+      url.searchParams.set("lat", String(near.lat));
+      url.searchParams.set("lon", String(near.lng));
+    }
+    const res = await fetch(url.toString(), { signal: t2.signal });
+    if (!res.ok) return [];
+    const j = (await res.json()) as {
+      features?: {
+        geometry?: { coordinates?: [number, number] };
+        properties?: Record<string, string>;
+      }[];
+    };
+    return (j.features ?? [])
+      .filter((f) => f.geometry?.coordinates)
+      .map((f) => {
+        const p = f.properties ?? {};
+        const [lon, lat] = f.geometry!.coordinates!;
+        const flat = [p["housenumber"], p["name"] ?? p["street"]].filter(Boolean).join(" ");
+        return {
+          flat: flat || (p["street"] ?? ""),
+          area: p["district"] ?? p["locality"] ?? p["suburb"] ?? p["street"] ?? "",
+          city: p["city"] ?? p["county"] ?? p["state"] ?? "",
+          landmark: p["name"] ?? "",
+          display: [p["name"], p["street"], p["district"], p["city"], p["state"], p["country"]]
+            .filter(Boolean)
+            .join(", "),
+          lat,
+          lng: lon,
+        } satisfies AddressSuggestion;
+      });
+  } catch {
+    return [];
+  } finally {
+    t2.done();
+  }
+}

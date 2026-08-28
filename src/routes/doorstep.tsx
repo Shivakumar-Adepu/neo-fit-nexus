@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getPosition, resolveAddress } from "@/lib/geocode";
+import { AddressSearch } from "@/components/flex/address-search";
 import {
   Chip,
   Field,
@@ -507,8 +508,19 @@ function Doorstep() {
 
             {step === 6 && (
               <div className="space-y-4">
+                <AddressSearch
+                  onPick={(s) =>
+                    setAddress((a) => ({
+                      flat: s.flat || a.flat,
+                      area: s.area || a.area,
+                      city: s.city || a.city,
+                      landmark: s.landmark || a.landmark,
+                    }))
+                  }
+                />
                 <GlassCard className="space-y-4">
                   <Field label="Flat / House no.">
+
                     <FlexInput
                       value={address.flat}
                       onChange={(e) => setAddress({ ...address, flat: e.target.value })}
