@@ -42,7 +42,13 @@ export const Route = createFileRoute("/trainer/dashboard")({
 
 function TrainerDashboard() {
   const bookings = useDispatchBookings();
-  const jobs = bookings.filter((b) => b.status === "Pending" || b.status === "Accepted");
+  const jobs = bookings.filter(
+    (b) =>
+      b.status === "Pending" ||
+      b.status === "Accepted" ||
+      b.status === "EnRoute" ||
+      b.status === "Arrived",
+  );
   const pending = jobs.filter((b) => b.status === "Pending");
   const seen = useRef<Set<string>>(new Set());
   const [liveId, setLiveId] = useState<string | null>(null);
