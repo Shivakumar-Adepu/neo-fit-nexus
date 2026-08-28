@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getPosition, resolveAddress } from "@/lib/geocode";
+import { AddressSearch } from "@/components/flex/address-search";
 import {
   Chip,
   Field,
