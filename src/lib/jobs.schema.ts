@@ -39,6 +39,11 @@ export const feedSchema = z.object({
 
 export const idSchema = z.object({ id: z.string().max(64) });
 
+export const statusSchema = z.object({
+  id: z.string().max(64),
+  status: z.enum(["Pending", "Accepted", "EnRoute", "Arrived", "Upcoming", "Completed"]),
+});
+
 export type CloudBooking = z.infer<typeof bookingSchema>;
 export type CloudFeed = z.infer<typeof feedSchema>;
 export type CloudJob = { booking: CloudBooking; feed: CloudFeed | null };
