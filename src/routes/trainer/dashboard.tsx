@@ -9,6 +9,7 @@ import { inr, type Booking } from "@/lib/flex-store";
 import { haptic } from "@/lib/haptics";
 import { BookingTimeline, stageOf } from "@/components/flex/booking-timeline";
 import { SyncBadge } from "@/components/flex/sync-badge";
+import { PushToggle } from "@/components/flex/push-toggle";
 import {
   DEFAULT_DEST,
   acceptBooking,
@@ -80,6 +81,10 @@ function TrainerDashboard() {
           Online · {pending.length} new request{pending.length === 1 ? "" : "s"}
         </p>
         <SyncBadge className="ml-auto" />
+      </div>
+
+      <div className="mb-5">
+        <PushToggle />
       </div>
 
       {jobs.length === 0 && (
