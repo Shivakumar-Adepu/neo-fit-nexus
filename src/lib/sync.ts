@@ -180,7 +180,12 @@ export function useSyncEngine(pollMs = 8000) {
 
 export function useSyncState() {
   const [s, setS] = useState<SyncState>(state);
-  useEffect(() => subscribeSync(setS), []);
+  useEffect(() => {
+    const off = subscribeSync(setS);
+    return () => {
+      off();
+    };
+  }, []);
   return s;
 }
 
