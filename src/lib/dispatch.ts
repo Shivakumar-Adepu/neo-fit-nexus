@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getBookings, type Booking } from "./flex-store";
+import { acceptJob, createJob, listJobs, pushFeed } from "./jobs.functions";
+
 
 /* ---------------- UPI ---------------- */
 
