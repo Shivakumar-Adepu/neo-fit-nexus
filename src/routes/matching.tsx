@@ -4,7 +4,6 @@ import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Check, Loader2, MapPin, Star } from "lucide-react";
 import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
 import { SyncBadge } from "@/components/flex/sync-badge";
-import { TRAINER_MAP } from "@/lib/flex-data";
 import { DEFAULT_DEST } from "@/lib/dispatch";
 import { useNearbyTrainers } from "@/lib/nearby";
 import { haptic } from "@/lib/haptics";
@@ -181,5 +180,3 @@ function Matching() {
     </main>
   );
 }
-
-void TRAINER_MAP;
