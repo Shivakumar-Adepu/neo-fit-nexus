@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { getBookings, type Booking, type BookingStatus } from "./flex-store";
 import { listJobs } from "./jobs.functions";
-import { enqueue, flushOutbox } from "./sync";
+import { enqueue, flushOutbox, isConfigError } from "./sync";
 
 
 /* ---------------- UPI ---------------- */
 
-export const UPI_ID = "7569918817-2@ybl";
-export const UPI_PAYEE = "ADEPU SHIVAKUMAR";
+export const UPI_ID =
+  (typeof import.meta !== "undefined" && import.meta.env?.["VITE_UPI_ID"]) ||
+  "7569918817-2@ybl";
+export const UPI_PAYEE =
+  (typeof import.meta !== "undefined" && import.meta.env?.["VITE_UPI_PAYEE"]) ||
+  "ADEPU SHIVAKUMAR";
 
 export type UpiApp = {
   id: string;
@@ -180,10 +184,18 @@ export async function syncFromCloud() {
 export function useCloudSync(intervalMs = 3000) {
   useEffect(() => {
     let stopped = false;
+    let pausedUntil = 0;
     const run = () => {
       if (stopped || document.hidden || !navigator.onLine) return;
+      if (Date.now() < pausedUntil) return;
       void flushOutbox();
-      void syncFromCloud().catch(() => undefined);
+      void syncFromCloud().catch((err) => {
+        // When server Supabase admin credentials aren't configured locally,
+        // stop hammering the endpoint every 3 seconds and retry gently later.
+        if (isConfigError(err)) {
+          pausedUntil = Date.now() + 120000;
+        }
+      });
     };
     run();
     const timer = window.setInterval(run, intervalMs);

@@ -45,8 +45,8 @@ import stormSway from "@/assets/clips/storm-hip-sway.mp4.asset.json";
 import stormCool from "@/assets/clips/storm-cooldown.mp4.asset.json";
 
 /**
- * Demonstration clips live on Lovable's asset CDN. The pointer files store a
- * host-relative path, which only resolves when the app is served from Lovable.
+ * Demonstration clips live on the remote asset CDN. The pointer files store a
+ * host-relative path, which only resolves when the app is served from that origin.
  * On any other host (Vercel, custom domain, local build) that path 404s and the
  * hero stops moving — so resolve every clip against an absolute CDN origin.
  * Override with VITE_ASSET_BASE_URL if the assets are ever re-hosted.

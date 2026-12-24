@@ -52,8 +52,8 @@ export type Avatar = {
 const m = (...x: MuscleGroup[]) => x;
 
 /* ------------------------------- MOVEMENT POOLS ---------------------------
- * Every workout type has a pool of six authored movements. Each trainer avatar
- * performs their OWN selection and ordering from that pool, so picking a
+ * Every workout type has a pool of authored movements (3–6 clips). Each trainer
+ * avatar performs their OWN selection and ordering from that pool, so picking a
  * different avatar genuinely changes the session you see and hear — not just
  * the portrait.
  * ------------------------------------------------------------------------- */
@@ -77,21 +77,15 @@ const DANCE: HeroExercise[] = [
 ];
 
 const STRENGTH: HeroExercise[] = [
-  { name: "Pike Push-Ups", cue: "Hips high, crown to the floor", pose: "pike push-up", seconds: 30, img: POSE.titanPushup, clip: CLIP.titanPushup, loop: true, script: ["Hips up into a pike like mine.", "Lower the crown toward the floor.", "Elbows track back, not flared.", "Press up strong. Again."], muscles: m("shoulders", "arms", "core") },
-  { name: "Tricep Dips", cue: "Elbows straight back, chest tall", pose: "bench dip", seconds: 30, img: POSE.titanPlank, clip: CLIP.titanPlank, loop: true, script: ["Hands behind you, fingers forward.", "Bend the elbows straight back.", "Keep the chest tall — no shrugging.", "Press through the palms. Good."], muscles: m("arms", "shoulders", "chest") },
-  { name: "Bodyweight Squats", cue: "Chest tall, knees track toes", pose: "deep squat", seconds: 30, img: POSE.titanSquat, clip: CLIP.titanSquat, loop: true, script: ["Feet shoulder width. Watch my knees.", "Sit back and down.", "Drive through the heels.", "Strong. Keep the spine long."], muscles: m("quads", "glutes", "core") },
-  { name: "Reverse Lunges", cue: "Step back, knee under hip", pose: "reverse lunge", seconds: 30, img: POSE.titanLunge, clip: CLIP.titanLunge, loop: true, script: ["Step the back foot away.", "Drop the back knee low.", "Front heel drives you up.", "Alternate sides with me."], muscles: m("quads", "glutes", "hamstrings") },
-  { name: "Wall Sit Hold", cue: "Thighs parallel, breathe", pose: "wall sit", seconds: 30, img: POSE.novaWall, clip: CLIP.novaWall, loop: true, script: ["Back flat on the wall.", "Slide down to parallel.", "Hands off the thighs.", "Breathe through the burn."], muscles: m("quads", "glutes") },
-  { name: "Squat Pulses", cue: "Stay low, small pulses", pose: "squat pulse", seconds: 30, img: POSE.novaPulse, clip: CLIP.novaPulse, loop: true, script: ["Sink into the squat.", "Small pulses — stay low.", "Chest proud the whole time.", "Ten more with me."], muscles: m("quads", "glutes", "core") },
+  { name: "Bodyweight Squat", cue: "Chest tall, knees track toes", pose: "bodyweight squat", seconds: 30, img: "/videos/bodyweight-squat.jpg", clip: "/videos/bodyweight-squat.mp4", loop: true, script: ["Feet shoulder width. Watch my knees.", "Sit back and down.", "Drive through the heels.", "Strong. Keep the spine long."], muscles: m("quads", "glutes", "core") },
+  { name: "Burpee", cue: "Drop smooth, jump tall", pose: "burpee", seconds: 30, img: "/videos/burpee.jpg", clip: "/videos/burpee.mp4", loop: true, script: ["Hands down, kick back to a strong plank.", "Lower with control and brace your core.", "Jump feet back under your hips.", "Explode up and land soft. Again."], muscles: m("quads", "glutes", "core", "shoulders") },
+  { name: "Dumbbell Front Raise", cue: "Controlled lift to shoulder height", pose: "dumbbell front raise", seconds: 30, img: "/videos/dumbbell-front-raise.jpg", clip: "/videos/dumbbell-front-raise.mp4", loop: true, script: ["Stand tall, dumbbells in front of your thighs.", "Lift smoothly to shoulder height.", "Pause with control — no swinging.", "Lower slowly back down. Again."], muscles: m("shoulders", "arms", "core") },
 ];
 
 const BED: HeroExercise[] = [
-  { name: "Stomach Crunches", cue: "Curl the ribs down, chin off the chest", pose: "crunch on the mattress", seconds: 25, img: POSE.novaCrunch, clip: CLIP.novaCrunch, loop: true, script: ["Knees bent, feet on the bed.", "Curl the shoulders up.", "Don't pull on the neck.", "Lower with control. Again."], muscles: m("core") },
-  { name: "Bicycle Kicks", cue: "Elbow to opposite knee, slow", pose: "bicycle crunch", seconds: 25, img: POSE.novaBicycle, clip: CLIP.novaBicycle, loop: true, script: ["Lie back, hands light behind the head.", "Knee in, opposite elbow across.", "Extend the other leg long.", "Slow and controlled. Keep cycling."], muscles: m("core", "quads") },
-  { name: "Glute Bridges", cue: "Drive through the heels", pose: "bridge on the bed", seconds: 25, img: POSE.novaBridge, clip: CLIP.novaBridge, loop: true, script: ["Feet planted on the mattress.", "Drive the hips up like mine.", "Squeeze at the top for two.", "Lower slowly. Again."], muscles: m("glutes", "hamstrings", "core") },
-  { name: "Bed Activation", cue: "Gentle mobility before the work", pose: "bed activation", seconds: 25, img: POSE.novaWarmup, clip: CLIP.novaWarmup, loop: true, script: ["Still on the bed — knees to chest.", "Rock gently side to side.", "Wake the hips and low back.", "Nice and easy."], muscles: m("core", "glutes") },
-  { name: "Bed Cooldown", cue: "Long stretch, slow breath", pose: "bed cooldown", seconds: 25, img: POSE.novaCool, clip: CLIP.novaCool, loop: true, script: ["Stretch out long on the bed.", "Reach the arms overhead.", "Let everything soften.", "Deep breath in, slow out."] },
-  { name: "Shadow Stretch", cue: "Lengthen the whole side body", pose: "supine stretch", seconds: 25, img: POSE.shadowStretch, clip: CLIP.shadowStretch, loop: true, script: ["Roll to one side and lengthen.", "Reach through the top arm.", "Breathe into the ribs.", "Switch sides with me."] },
+  { name: "Abdominal Crunch", cue: "Curl the ribs down, chin off the chest", pose: "abdominal crunch", seconds: 25, img: "/videos/abdominal-crunch.jpg", clip: "/videos/abdominal-crunch.mp4", loop: true, script: ["Knees bent, feet planted on the bed.", "Curl the shoulders up smoothly.", "Keep your chin off the chest — don't pull the neck.", "Lower with control. Again."], muscles: m("core") },
+  { name: "Glute Bridge", cue: "Drive through the heels", pose: "glute bridge", seconds: 25, img: "/videos/glute-bridge.jpg", clip: "/videos/glute-bridge.mp4", loop: true, script: ["Feet planted on the mattress.", "Drive the hips up like mine.", "Squeeze at the top for two.", "Lower slowly. Again."], muscles: m("glutes", "hamstrings", "core") },
+  { name: "Lying Leg Raise", cue: "Lower legs with control, low back flat", pose: "lying leg raise", seconds: 25, img: "/videos/lying-leg-raise.jpg", clip: "/videos/lying-leg-raise.mp4", loop: true, script: ["Lie flat, legs straight and together.", "Press your lower back into the bed.", "Lift both legs smoothly up.", "Lower slowly without arching. Again."], muscles: m("core", "quads") },
 ];
 
 const MORNING: HeroExercise[] = [
@@ -111,7 +105,7 @@ export const ONLINE_TYPES: OnlineType[] = [
   { id: "morning-ritual", name: "Morning Ritual", brief: "Tapping circulation drills to wake the whole body.", durations: [], fixed: 10, music: "meditative", burn: 90, intensity: "Low", exercises: MORNING },
   { id: "yoga", name: "Yoga", brief: "Breathe, lengthen and reclaim your calm.", durations: [30, 50], music: "meditative", burn: 180, intensity: "Low", exercises: YOGA },
   { id: "dance", name: "Dance Workout", brief: "Choreographed cardio set to the beat.", durations: [30, 50], music: "upbeat", burn: 380, intensity: "High", exercises: DANCE },
-  { id: "strength", name: "Strength Workout", brief: "Pike push-ups, dips and squats — pure bodyweight steel.", durations: [30, 50], music: "upbeat", burn: 360, intensity: "High", exercises: STRENGTH },
+  { id: "strength", name: "Strength Workout", brief: "Bodyweight squats, burpees and dumbbell front raises — full-body strength.", durations: [30, 50], music: "upbeat", burn: 360, intensity: "High", exercises: STRENGTH },
 ];
 
 export const TYPE_INDEX = Object.fromEntries(ONLINE_TYPES.map((t) => [t.id, t])) as Record<
@@ -133,9 +127,9 @@ export function durationsForType(id: string): number[] {
 
 const ROUTINE: Record<string, Record<string, number[]>> = {
   kai: { bed: [0, 1, 2], "morning-ritual": [0, 4, 1], yoga: [0, 1, 2], dance: [0, 1, 3], strength: [0, 1, 2] },
-  riya: { bed: [3, 0, 5], "morning-ritual": [1, 2, 5], yoga: [3, 4, 5], dance: [4, 2, 5], strength: [5, 4, 3] },
-  arjun: { bed: [2, 4, 3], "morning-ritual": [2, 3, 0], yoga: [4, 3, 0], dance: [2, 0, 5], strength: [2, 3, 4] },
-  mira: { bed: [1, 5, 4], "morning-ritual": [4, 5, 3], yoga: [1, 5, 2], dance: [1, 3, 2], strength: [3, 0, 5] },
+  riya: { bed: [1, 0, 2], "morning-ritual": [1, 2, 5], yoga: [3, 4, 5], dance: [4, 2, 5], strength: [2, 1, 0] },
+  arjun: { bed: [2, 1, 0], "morning-ritual": [2, 3, 0], yoga: [4, 3, 0], dance: [2, 0, 5], strength: [0, 2, 1] },
+  mira: { bed: [0, 2, 1], "morning-ritual": [4, 5, 3], yoga: [1, 5, 2], dance: [1, 3, 2], strength: [1, 0, 2] },
 };
 
 /** The three movements a given avatar teaches for a workout type. */

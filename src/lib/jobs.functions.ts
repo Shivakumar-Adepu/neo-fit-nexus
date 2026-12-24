@@ -22,7 +22,7 @@ import {
 
 /** Trainee side: publish a paid booking to the shared board. */
 export const createJob = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => bookingSchema.parse(input))
+  .validator((input: unknown) => bookingSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("jobs").upsert({
@@ -51,7 +51,7 @@ export const listJobs = createServerFn({ method: "GET" }).handler(async () => {
 
 /** Trainer side: accept a pending job — the trainee sees it within seconds. */
 export const acceptJob = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => idSchema.parse(input))
+  .validator((input: unknown) => idSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const at = new Date().toISOString();
@@ -73,7 +73,7 @@ export const acceptJob = createServerFn({ method: "POST" })
 
 /** Trainer side: stream the current position for a job. */
 export const pushFeed = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => feedSchema.parse(input))
+  .validator((input: unknown) => feedSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("jobs").update({ feed: data }).eq("id", data.bookingId);
@@ -83,7 +83,7 @@ export const pushFeed = createServerFn({ method: "POST" })
 
 /** Trainer side: move a job along the timeline (en route, arrived, completed). */
 export const setJobStatus = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => statusSchema.parse(input))
+  .validator((input: unknown) => statusSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error: readErr } = await supabaseAdmin

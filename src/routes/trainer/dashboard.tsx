@@ -68,7 +68,7 @@ function TrainerDashboard() {
 
   return (
     <Screen>
-      <Title sub="Live requests from riders nearby. Lock a job to start tracking.">
+      <Title sub="Live requests from clients nearby. Lock a job to start tracking.">
         Trainer Dashboard
       </Title>
 
@@ -125,19 +125,28 @@ function JobCard({
   const dest: LatLng = useMemo(() => ({ lat: destLat, lng: destLng }), [destLat, destLng]);
   const [pos, setPos] = useState<LatLng | null>(() => readTrainerFeed(booking.id)?.pos ?? null);
   const [gps, setGps] = useState(false);
+  const gpsRef = useRef(false);
 
   useEffect(() => {
     if (!live) return;
     let watchId: number | null = null;
-    let start = readTrainerFeed(booking.id)?.pos ?? offsetKm(dest, 0.022, 0.026);
+    // Start 2.2 km north, 2.6 km east (~3.4 km away) so the simulated route
+    // moves smoothly toward the client instead of spawning at the doorstep
+    // or inheriting stale coordinates from a different city.
+    const existing = readTrainerFeed(booking.id);
+    let start = existing?.pos ?? offsetKm(dest, 2.2, 2.6);
+    const startKm = haversineKm(start, dest);
+    if (startKm < 0.25 || (existing?.source !== "gps" && startKm > 25)) {
+      start = offsetKm(dest, 2.2, 2.6);
+    }
     setPos(start);
     publishTrainerFeed({ bookingId: booking.id, pos: start, at: Date.now(), source: "simulated" });
 
     const timer = window.setInterval(() => {
-      if (gps) return;
+      if (gpsRef.current) return;
       start = {
-        lat: start.lat + (dest.lat - start.lat) * 0.06,
-        lng: start.lng + (dest.lng - start.lng) * 0.06,
+        lat: start.lat + (dest.lat - start.lat) * 0.08,
+        lng: start.lng + (dest.lng - start.lng) * 0.08,
       };
       setPos(start);
       publishTrainerFeed({
@@ -151,12 +160,16 @@ function JobCard({
     if ("geolocation" in navigator) {
       watchId = navigator.geolocation.watchPosition(
         (p) => {
+          gpsRef.current = true;
           setGps(true);
           const next = { lat: p.coords.latitude, lng: p.coords.longitude };
           setPos(next);
           publishTrainerFeed({ bookingId: booking.id, pos: next, at: Date.now(), source: "gps" });
         },
-        () => setGps(false),
+        () => {
+          gpsRef.current = false;
+          setGps(false);
+        },
         { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 },
       );
     }
@@ -164,7 +177,7 @@ function JobCard({
       window.clearInterval(timer);
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     };
-  }, [live, gps, booking.id, dest]);
+  }, [live, booking.id, dest]);
 
   const km = pos ? haversineKm(pos, dest) : null;
   const stage = stageOf(booking.status, live);
@@ -209,12 +222,32 @@ function JobCard({
         <BookingTimeline className="mt-5" stage={stage} />
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <Chip tone={booking.status === "Accepted" ? "red" : undefined}>{booking.status}</Chip>
-          <Chip>{TRAINER_MAP[booking.trainerId]?.name ?? "Unassigned"}</Chip>
-          <Chip>
-            <Wallet className="mr-1 inline size-3" /> UPI paid
+          <Chip
+            tone={
+              booking.status === "Arrived" || booking.status === "Completed"
+                ? "green"
+                : booking.status === "Accepted" || booking.status === "EnRoute"
+                  ? "red"
+                  : undefined
+            }
+          >
+            {booking.status === "Pending"
+              ? "Awaiting Accept"
+              : booking.status === "EnRoute"
+                ? "En Route"
+                : booking.status}
           </Chip>
-          {km !== null && <Chip>{km.toFixed(1)} km · {etaMinutes(km)} min</Chip>}
+          <Chip>{TRAINER_MAP[booking.trainerId]?.name ?? "Unassigned"}</Chip>
+          {booking.paymentRef && (
+            <Chip tone="green">
+              <Wallet className="mr-1 inline size-3" /> UPI paid
+            </Chip>
+          )}
+          {km !== null && (
+            <Chip>
+              {km.toFixed(1)} km · {etaMinutes(km)} min
+            </Chip>
+          )}
           {live && <Chip tone="red">{gps ? "GPS live" : "Simulated route"}</Chip>}
         </div>
 

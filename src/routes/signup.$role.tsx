@@ -48,6 +48,7 @@ const GOALS = ["Lose weight", "Build muscle", "Stay flexible", "Everyday energy"
 
 function SignUp() {
   const { role: raw } = Route.useParams();
+  const isValidRole = raw === "trainer" || raw === "trainee";
   const role: Role = raw === "trainer" ? "trainer" : "trainee";
   const navigate = useNavigate();
 
@@ -66,11 +67,27 @@ function SignUp() {
   const [certification, setCertification] = useState("");
   const [bio, setBio] = useState("");
 
+  const feeNum = Number(fee);
+  const feeValid = fee.trim() !== "" && Number.isFinite(feeNum) && feeNum > 0;
   const base = name.trim().length > 1 && /\S+@\S+\.\S+/.test(email) && password.length >= 6;
   const valid =
     role === "trainer"
-      ? base && teaches.length > 0 && experience.trim() !== "" && city.trim() !== "" && fee.trim() !== ""
+      ? base && teaches.length > 0 && experience.trim() !== "" && city.trim() !== "" && feeValid
       : base && !!gender;
+
+  if (!isValidRole) {
+    return (
+      <Screen className="flex flex-col items-center justify-center gap-4 text-center">
+        <h1 className="font-display text-3xl uppercase">Unknown account type</h1>
+        <p className="max-w-xs text-sm text-muted-foreground">
+          Choose whether you want to join Flex as a trainer or a trainee.
+        </p>
+        <Link to="/welcome" className="w-full max-w-xs">
+          <FlexButton>Back to welcome</FlexButton>
+        </Link>
+      </Screen>
+    );
+  }
 
   function toggleTeach(t: string) {
     haptic(HAPTIC.tap);
@@ -82,7 +99,7 @@ function SignUp() {
     if (!valid) {
       toast.error(
         role === "trainer"
-          ? "Fill in your details, including what you teach, experience, city and fee."
+          ? "Fill in your details, including what you teach, experience, city and a positive fee."
           : "Add your name, a valid email, a 6+ character password and pick an option.",
       );
       return;
@@ -263,6 +280,8 @@ function SignUp() {
               <div className="mt-4">
                 <Field label="Short bio">
                   <textarea
+                    id="trainer-bio"
+                    name="bio"
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     rows={3}

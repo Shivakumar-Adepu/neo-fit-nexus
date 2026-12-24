@@ -244,7 +244,7 @@ function Online() {
                         <span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Flame className="size-3 text-crimson" />
                           {Math.round((type.burn * mLen) / 45)} kcal ·{" "}
-                          <Sparkles className="size-3 text-crimson" /> {mLen * 12} XP
+                          <Sparkles className="size-3 text-crimson" /> {mLen * 12 + 60} XP
                         </span>
                       </motion.button>
                     );

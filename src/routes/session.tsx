@@ -27,6 +27,16 @@ import {
   X,
 } from "lucide-react";
 import { Chip, FlexButton, ProgressBar } from "@/components/flex/ui";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { HeroStage, type StageMode } from "@/components/flex/hero-stage";
 import { clipRate, holdProfile } from "@/lib/clip-tempo";
 import { SMOOTHING, useSmoothing } from "@/lib/smoothing";
@@ -115,6 +125,7 @@ function Session() {
   const [scriptLine, setScriptLine] = useState(0);
   /** Focus mode: chrome fades away so only the workout is visible. */
   const [chrome, setChrome] = useState(true);
+  const [confirmExit, setConfirmExit] = useState(false);
   const chromeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [result, setResult] = useState<{ progress: HeroProgress; newBadges: string[]; xp: number; kcal: number } | null>(
     null,
@@ -128,7 +139,7 @@ function Session() {
   const stageRef = useRef<HTMLElement | null>(null);
   const musicRef = useRef<WorkoutMusic | null>(null);
 
-  const tone = { pitch: hero.pitch, rate: hero.rate };
+  const tone = useMemo(() => ({ pitch: hero.pitch, rate: hero.rate }), [hero.pitch, hero.rate]);
 
   // Each avatar teaches their own selection of the type's movement pool, so
   // switching trainer genuinely changes the session, then repeated in rounds.
@@ -226,11 +237,11 @@ function Session() {
     if (line >= hero.intro.length - 1) return;
     const t = setTimeout(() => setLine((l) => l + 1), 2400);
     return () => clearTimeout(t);
-  }, [phase, line, hero, voice, tone.pitch, tone.rate]);
+  }, [phase, line, hero, voice, tone]);
 
   // Holographic pose preview countdown before every exercise
   useEffect(() => {
-    if (phase !== "preview") return;
+    if (phase !== "preview" || confirmExit) return;
     if (countdown === PREVIEW_SECONDS) {
       speak(`Next up. ${exercise.name}. ${exercise.cue}.`, voice, true, tone);
     }
@@ -244,7 +255,7 @@ function Session() {
       setCountdown((c) => c - 1);
     }, 1000);
     return () => clearTimeout(t);
-  }, [phase, countdown, exercise, voice]);
+  }, [phase, countdown, exercise, voice, tone, confirmExit]);
 
   // Live clock
   useEffect(() => {
@@ -268,7 +279,18 @@ function Session() {
     setPhase("complete");
     haptic(HAPTIC.complete);
     speak("Workout complete. Great session — see you tomorrow.", voice, true, tone);
-  }, [hero.id, kcal, mins, voice, workout.burn]);
+  }, [hero.id, kcal, mins, voice, workout.burn, tone]);
+
+  const requestEnd = useCallback(() => {
+    const pct = totalSeconds > 0 ? done / totalSeconds : 0;
+    if (pct >= 0.8 || index + 1 >= exercises.length) {
+      finish();
+      return;
+    }
+    haptic(HAPTIC.tap);
+    setPlaying(false);
+    setConfirmExit(true);
+  }, [done, exercises.length, finish, index, totalSeconds]);
 
   const goTo = useCallback(
     (next: number) => {
@@ -286,14 +308,14 @@ function Session() {
 
   // Advance exercises
   useEffect(() => {
-    if (phase !== "live") return;
+    if (phase !== "live" || confirmExit) return;
     if (elapsed < exercise.seconds) return;
     if (index + 1 >= exercises.length) {
       finish();
       return;
     }
     goTo(index + 1);
-  }, [elapsed, exercise.seconds, exercises.length, finish, goTo, index, phase]);
+  }, [elapsed, exercise.seconds, exercises.length, finish, goTo, index, phase, confirmExit]);
 
   /* ---------------------------- VOICE COMMANDS ------------------------------ */
   // "Please stop now" / "Please start" / "Please repeat the last step" /
@@ -386,7 +408,7 @@ function Session() {
       speak(exercise.script[i], voice, false, tone);
       if (live) haptic(HAPTIC.tap);
     },
-    [exercise, index, phase, plan, voice, tone.pitch, tone.rate],
+    [exercise, index, phase, plan, voice, tone],
   );
 
 
@@ -534,7 +556,11 @@ function Session() {
           <div className="mt-6 grid grid-cols-2 gap-3">
             <Stat icon={<Sparkles className="size-4" />} label="XP earned" value={`+${result.xp}`} />
             <Stat icon={<Flame className="size-4" />} label="Calories" value={`${result.kcal}`} />
-            <Stat icon={<Award className="size-4" />} label="Streak" value={`${result.progress.streak} days`} />
+            <Stat
+              icon={<Award className="size-4" />}
+              label="Streak"
+              value={`${result.progress.streak} ${result.progress.streak === 1 ? "day" : "days"}`}
+            />
             <Stat icon={<Trophy className="size-4" />} label="Missions" value={`${result.progress.missions}`} />
           </div>
 
@@ -728,17 +754,17 @@ function Session() {
         animate={{ opacity: chrome ? 1 : 0, y: chrome ? 0 : -16 }}
         transition={{ duration: 0.28 }}
         style={{ pointerEvents: chrome ? "auto" : "none" }}
-        className="relative z-20 flex items-start justify-between px-5 pt-6"
+        className="relative z-20 flex items-start justify-between gap-2 px-4 pt-6"
       >
-        <div className="min-w-0 pt-1.5 pr-2">
-          <h1 className="truncate font-display text-base uppercase">
+        <div className="min-w-0 pt-1 pr-1">
+          <h1 className="font-display text-sm leading-tight uppercase sm:text-base">
             {isPreview ? "Get Ready" : workout.name}
           </h1>
           <p className="truncate text-[10px] font-bold tracking-[0.2em] text-crimson uppercase">
             {hero.name}
           </p>
         </div>
-        <div className="flex shrink-0 gap-1.5">
+        <div className="flex shrink-0 gap-1">
           <IconBtn
             label={reduced ? "Enable animations" : "Reduce motion"}
             active={reduced}
@@ -747,7 +773,7 @@ function Session() {
               setReduced(!reduced);
             }}
           >
-            <Accessibility className="size-5" />
+            <Accessibility className="size-4 sm:size-5" />
           </IconBtn>
           <IconBtn
             label={music ? "Mute background music" : "Play background music"}
@@ -757,7 +783,7 @@ function Session() {
               setMusic((v) => !v);
             }}
           >
-            <Music2 className="size-5" />
+            <Music2 className="size-4 sm:size-5" />
           </IconBtn>
           <IconBtn
             label={listenOn ? "Disable voice commands" : "Enable voice commands"}
@@ -767,17 +793,17 @@ function Session() {
               setListenOn((v) => !v);
             }}
           >
-            {listenOn ? <Mic className="size-5" /> : <MicOff className="size-5" />}
+            {listenOn ? <Mic className="size-4 sm:size-5" /> : <MicOff className="size-4 sm:size-5" />}
           </IconBtn>
           <IconBtn
             label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
             active={fullscreen}
             onClick={toggleFullscreen}
           >
-            {fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
+            {fullscreen ? <Minimize2 className="size-4 sm:size-5" /> : <Maximize2 className="size-4 sm:size-5" />}
           </IconBtn>
-          <IconBtn label="End mission" onClick={finish}>
-            <X className="size-5" />
+          <IconBtn label="End mission" onClick={requestEnd}>
+            <X className="size-4 sm:size-5" />
           </IconBtn>
         </div>
       </motion.header>
@@ -830,7 +856,7 @@ function Session() {
               initial={{ opacity: 0, y: reduced ? 0 : -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="absolute top-24 right-5 left-5 text-center text-sm font-medium text-foreground/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
+              className="absolute top-32 right-5 left-5 text-center text-sm font-medium text-foreground/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
             >
               “{exercise.script[scriptLine]}”
             </motion.div>
@@ -875,6 +901,7 @@ function Session() {
           </Ctrl>
           <Ctrl
             label="Toggle hero voice"
+            pressed={voice}
             onClick={() => {
               window.speechSynthesis?.cancel();
               setVoice((v) => !v);
@@ -906,7 +933,7 @@ function Session() {
           >
             <SkipForward className="size-5" />
           </Ctrl>
-          <Ctrl label="Finish mission" onClick={finish}>
+          <Ctrl label="Finish mission" onClick={requestEnd}>
             <Trophy className="size-5" />
           </Ctrl>
         </div>
@@ -952,6 +979,37 @@ function Session() {
           />
         </div>
       </motion.div>
+      <AlertDialog open={confirmExit} onOpenChange={setConfirmExit}>
+        <AlertDialogContent className="max-w-[20rem] rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display uppercase">
+              End workout early?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              You&apos;re at {index + 1}/{exercises.length} exercises. Exiting now won&apos;t mark
+              this mission complete or award full XP.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel
+              className="rounded-2xl"
+              onClick={() => setPlaying(true)}
+            >
+              Keep going
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="rounded-2xl"
+              onClick={() => {
+                window.speechSynthesis?.cancel();
+                musicRef.current?.stop();
+                navigate({ to: "/online" });
+              }}
+            >
+              End session
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }
@@ -1011,7 +1069,7 @@ function IconBtn({
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        "tap grid size-10 place-items-center rounded-2xl glass-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "tap grid size-9 place-items-center rounded-2xl glass-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:size-10",
         active && "neon-border",
       )}
     >
@@ -1025,11 +1083,13 @@ function Ctrl({
   onClick,
   label,
   className,
+  pressed,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   label: string;
   className?: string;
+  pressed?: boolean;
 }) {
   return (
     <motion.button
@@ -1039,6 +1099,7 @@ function Ctrl({
         onClick();
       }}
       aria-label={label}
+      aria-pressed={pressed}
       className={cn(
         "tap grid size-12 place-items-center rounded-full bg-white/8 text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         className,

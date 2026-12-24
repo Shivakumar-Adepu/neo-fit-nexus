@@ -74,8 +74,22 @@ export const DURATIONS = [
 
 export const TRAINERS = [
   {
+    id: "prem",
+    name: "Prem",
+    phone: "7032386889",
+    photo: trainer1,
+    gender: "male" as const,
+    exp: "5 yrs",
+    rating: 4.9,
+    speciality: "Personal Training · Strength",
+    bio: "Certified doorstep trainer. Available to book directly for your session.",
+    distance: "1.2 km",
+    eta: "10 min",
+  },
+  {
     id: "arjun",
     name: "Arjun Mehta",
+    phone: undefined as string | undefined,
     photo: trainer1,
     gender: "male" as const,
     exp: "7 yrs",
@@ -88,6 +102,7 @@ export const TRAINERS = [
   {
     id: "kiara",
     name: "Kiara Sharma",
+    phone: undefined as string | undefined,
     photo: trainer2,
     gender: "female" as const,
     exp: "5 yrs",
@@ -100,6 +115,7 @@ export const TRAINERS = [
   {
     id: "dev",
     name: "Dev Kapoor",
+    phone: undefined as string | undefined,
     photo: trainer3,
     gender: "male" as const,
     exp: "9 yrs",

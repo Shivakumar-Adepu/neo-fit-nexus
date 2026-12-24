@@ -14,6 +14,7 @@ import {
   Title,
 } from "@/components/flex/ui";
 import { resetApp, trialDaysLeft, useFlex, useHeroProgress } from "@/lib/flex-store";
+import { useMembership } from "@/lib/membership";
 import { signOut } from "@/lib/auth";
 import { BADGES, rankFor } from "@/lib/heroes";
 import {
@@ -44,11 +45,16 @@ export const Route = createFileRoute("/profile")({
 
 function Profile() {
   const { hydrated, user, bookings } = useFlex();
+  const { membership, active: isPaidMember } = useMembership();
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
   const days = trialDaysLeft(user?.joinedAt);
   const { progress } = useHeroProgress();
   const rank = rankFor(progress.xp);
+  const memberDaysLeft = membership
+    ? Math.max(0, Math.ceil((new Date(membership.expiresAt).getTime() - Date.now()) / 86400000))
+    : 0;
+  const memberTotalDays = membership?.plan === "annual" ? 365 : 30;
 
   return (
     <>
@@ -76,8 +82,14 @@ function Profile() {
                   {user?.gender ?? "—"}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Chip tone="red">Flex Pro Trial</Chip>
-                  <Chip>{bookings.length} sessions</Chip>
+                  <Chip tone={isPaidMember ? "green" : "red"}>
+                    {isPaidMember
+                      ? `Flex ${membership?.plan === "annual" ? "Annual" : "Monthly"}`
+                      : "Flex Pro Trial"}
+                  </Chip>
+                  <Chip>
+                    {bookings.length} {bookings.length === 1 ? "session" : "sessions"}
+                  </Chip>
                 </div>
               </div>
             </div>
@@ -85,11 +97,22 @@ function Profile() {
             <div className="mt-6">
               <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
-                  <Crown className="size-3.5 text-crimson" /> Trial
+                  <Crown className="size-3.5 text-crimson" />{" "}
+                  {isPaidMember ? "Membership" : "Trial"}
                 </span>
-                <span>{days} of 14 days left</span>
+                <span>
+                  {isPaidMember
+                    ? `${memberDaysLeft} ${memberDaysLeft === 1 ? "day" : "days"} left · until ${new Date(membership!.expiresAt).toLocaleDateString()}`
+                    : `${days} of 14 ${days === 1 ? "day" : "days"} left`}
+                </span>
               </div>
-              <ProgressBar value={(days / 14) * 100} />
+              <ProgressBar
+                value={
+                  isPaidMember
+                    ? (memberDaysLeft / memberTotalDays) * 100
+                    : (days / 14) * 100
+                }
+              />
             </div>
           </GlassCard>
         )}

@@ -9,6 +9,7 @@ import { addBooking, inr } from "@/lib/flex-store";
 import { haptic } from "@/lib/haptics";
 import type { Draft } from "./doorstep";
 import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
+import { searchAddress } from "@/lib/geocode";
 import {
   DEFAULT_DEST,
   UPI_APPS,
@@ -57,13 +58,20 @@ function Payment() {
   }, [navigate]);
 
   useEffect(() => {
-    if (!("geolocation" in navigator)) return;
-    navigator.geolocation.getCurrentPosition(
-      (p) => setDest({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => {},
-      { timeout: 8000 },
-    );
-  }, []);
+    if (!draft) return;
+    const query = [draft.address.area, draft.address.city].filter(Boolean).join(", ");
+    if (!query) return;
+    let cancelled = false;
+    void searchAddress(query)
+      .then((rows) => {
+        if (cancelled || !rows.length) return;
+        setDest({ lat: rows[0].lat, lng: rows[0].lng });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [draft]);
 
   useEffect(() => {
     if (!draft) return;
@@ -85,7 +93,7 @@ function Payment() {
   }
 
   function confirm() {
-    if (!draft) return;
+    if (!draft || submitting) return;
     setSubmitting(true);
     haptic();
     const id = `flx-${Date.now()}`;
@@ -187,7 +195,7 @@ function Payment() {
           Or scan the QR
         </p>
         <GlassCard className="flex flex-col items-center">
-          <div className="relative rounded-3xl bg-white p-3">
+          <div className="relative overflow-hidden rounded-3xl bg-white p-3">
             {qr ? (
               <img src={qr} alt="UPI payment QR code" width={220} height={220} className="size-52" />
             ) : (
@@ -198,9 +206,9 @@ function Payment() {
             <motion.span
               aria-hidden
               initial={{ y: 0 }}
-              animate={{ y: [8, 200, 8] }}
+              animate={{ y: [0, 206, 0] }}
               transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-              className="pointer-events-none absolute inset-x-3 h-0.5 rounded-full bg-crimson shadow-[0_0_18px_#ff1e3c]"
+              className="pointer-events-none absolute top-3 inset-x-3 z-10 h-0.5 rounded-full bg-crimson shadow-[0_0_18px_#ff1e3c]"
             />
           </div>
           <button

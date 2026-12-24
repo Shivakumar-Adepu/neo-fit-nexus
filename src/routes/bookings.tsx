@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { PushToggle } from "@/components/flex/push-toggle";
 import { motion } from "motion/react";
 import { CalendarClock, MapPin, Navigation, Repeat, Star } from "lucide-react";
-import { toast } from "sonner";
 import { BottomNav } from "@/components/flex/bottom-nav";
 import {
   Chip,
@@ -13,8 +13,15 @@ import {
   Skeleton,
   Title,
 } from "@/components/flex/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { TRAINER_MAP, WORKOUT_MAP, DURATIONS } from "@/lib/flex-data";
-import { inr, useFlex } from "@/lib/flex-store";
+import { inr, useFlex, type Booking } from "@/lib/flex-store";
 
 export const Route = createFileRoute("/bookings")({
   head: () => ({
@@ -37,6 +44,9 @@ export const Route = createFileRoute("/bookings")({
 function Bookings() {
   const { hydrated, bookings } = useFlex();
   const navigate = useNavigate();
+  const [selected, setSelected] = useState<Booking | null>(null);
+  const trackable = (s: Booking["status"]) =>
+    s === "Pending" || s === "Accepted" || s === "EnRoute" || s === "Arrived";
 
   return (
     <>
@@ -98,8 +108,14 @@ function Bookings() {
                           <h3 className="truncate font-display text-lg uppercase">
                             {workout?.name}
                           </h3>
-                          <Chip tone={b.status === "Completed" ? "green" : "red"}>
-                            {b.status}
+                          <Chip
+                            tone={
+                              b.status === "Completed" || b.status === "Arrived"
+                                ? "green"
+                                : "red"
+                            }
+                          >
+                            {b.status === "EnRoute" ? "En Route" : b.status}
                           </Chip>
                         </div>
                         <p className="truncate text-sm text-muted-foreground">
@@ -122,15 +138,11 @@ function Bookings() {
                           size="md"
                           variant="glass"
                           className="w-auto px-4"
-                          onClick={() =>
-                            toast(`${workout?.name} with ${trainer?.name}`, {
-                              description: `${b.participants} participant(s) · ${b.address.flat}, ${b.address.area} · ${inr(b.total)}`,
-                            })
-                          }
+                          onClick={() => setSelected(b)}
                         >
                           Details
                         </FlexButton>
-                        {b.status === "Pending" || b.status === "Accepted" ? (
+                        {trackable(b.status) ? (
                           <FlexButton
                             size="md"
                             className="w-auto px-4"
@@ -165,6 +177,93 @@ function Bookings() {
           </div>
         )}
       </Screen>
+      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent className="max-w-[22rem] rounded-3xl">
+          {selected && (() => {
+            const tr = TRAINER_MAP[selected.trainerId];
+            const wk = WORKOUT_MAP[selected.workoutId];
+            const dur = DURATIONS.find((d) => d.id === selected.durationId);
+            const landmark = selected.address.landmark?.replace(/^near\s+/i, "").trim();
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="font-display text-2xl uppercase">
+                    {wk?.name ?? selected.workoutId}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {tr?.name ?? selected.trainerId} · {dur?.label ?? selected.durationId}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="divide-y divide-border/60 text-sm">
+                  <div className="flex justify-between py-2">
+                    <span className="text-muted-foreground">Status</span>
+                    <span className="font-semibold">
+                      {selected.status === "EnRoute" ? "En Route" : selected.status}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-2">
+                    <span className="text-muted-foreground">When</span>
+                    <span className="font-semibold">
+                      {selected.date} · {selected.time}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-2">
+                    <span className="text-muted-foreground">Participants</span>
+                    <span className="font-semibold">
+                      {selected.participants} {selected.participants === 1 ? "person" : "people"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4 py-2">
+                    <span className="text-muted-foreground">Address</span>
+                    <span className="text-right font-semibold">
+                      {[selected.address.flat, selected.address.area, selected.address.city]
+                        .filter(Boolean)
+                        .join(", ")}
+                      {landmark ? ` (Near ${landmark})` : ""}
+                    </span>
+                  </div>
+                  {selected.paymentRef && (
+                    <div className="flex justify-between py-2">
+                      <span className="text-muted-foreground">Payment Ref</span>
+                      <span className="font-semibold">{selected.paymentRef}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between py-2">
+                    <span className="text-muted-foreground">Total</span>
+                    <span className="font-display text-lg text-grad">{inr(selected.total)}</span>
+                  </div>
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <FlexButton
+                    size="md"
+                    variant="glass"
+                    onClick={() => {
+                      const id = selected.id;
+                      setSelected(null);
+                      navigate({ to: "/receipt/$bookingId", params: { bookingId: id } });
+                    }}
+                  >
+                    Receipt
+                  </FlexButton>
+                  {trackable(selected.status) && (
+                    <FlexButton
+                      size="md"
+                      onClick={() => {
+                        const id = selected.id;
+                        setSelected(null);
+                        navigate({ to: "/track/$bookingId", params: { bookingId: id } });
+                      }}
+                    >
+                      <Navigation className="size-4" /> Track
+                    </FlexButton>
+                  )}
+                </div>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
       <BottomNav />
     </>
   );

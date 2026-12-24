@@ -3,7 +3,7 @@
  *
  * Uses the browser's Notification API through a tiny service worker so alerts
  * still surface when Flex is not the active tab (or is installed to the home
- * screen). The Lovable editor runs the app inside a cross-origin iframe where
+ * screen). An embedded preview editor runs the app inside a cross-origin iframe where
  * permission prompts are silently rejected — that case is reported back to the
  * UI as `open-in-new-tab` instead of throwing.
  */

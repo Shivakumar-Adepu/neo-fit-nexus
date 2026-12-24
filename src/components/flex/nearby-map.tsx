@@ -135,11 +135,12 @@ export default function NearbyMap({ dest, trainers, activeId, onSelect }: Props)
     }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
+    const markerMap = markers.current;
     return () => {
       m.remove();
       map.current = null;
       layer.current = null;
-      markers.current.clear();
+      markerMap.clear();
     };
   }, [dest.lat, dest.lng]);
 

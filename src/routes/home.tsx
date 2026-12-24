@@ -97,9 +97,9 @@ function HomeScreen() {
             img={aiImg}
             icon={<Bot className="size-4" />}
             kicker="Hero Mode"
-            title="AI Superhero Training"
-            desc="Train beside Blaze, Titan, Aria & more. Earn XP and rank up."
-            cta="Enter Hero Mode"
+            title="Online AI Training"
+            desc="Train beside Kai Vector, Riya Pulse, Arjun Flow & Mira Nova. Earn XP and rank up."
+            cta="Start Training"
             delay={0.1}
           />
         </div>

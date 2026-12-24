@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { CloudOff, RefreshCw, Wifi } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { retryNow, useSyncState } from "@/lib/sync";
+import { useHydrated } from "@/lib/flex-store";
 import { haptic } from "@/lib/haptics";
 
 /**
@@ -10,8 +11,14 @@ import { haptic } from "@/lib/haptics";
  * the moment the connection returns.
  */
 export function SyncBadge({ className }: { className?: string }) {
-  const { online, pending, syncing, lastError } = useSyncState();
-  const stuck = !online || pending > 0 || !!lastError;
+  const hydrated = useHydrated();
+  const raw = useSyncState();
+  const online = hydrated ? raw.online : true;
+  const pending = hydrated ? raw.pending : 0;
+  const syncing = hydrated ? raw.syncing : false;
+  const lastError = hydrated ? raw.lastError : null;
+  const configMissing = hydrated ? raw.configMissing : false;
+  const stuck = !configMissing && (!online || pending > 0 || !!lastError);
 
   return (
     <motion.button
@@ -21,15 +28,27 @@ export function SyncBadge({ className }: { className?: string }) {
         haptic(10);
         retryNow();
       }}
-      aria-label={stuck ? "Retry syncing now" : "Everything is synced"}
+      aria-label={
+        configMissing
+          ? "Running in local mode without cloud sync"
+          : stuck
+            ? "Retry syncing now"
+            : "Everything is synced"
+      }
       className={cn(
         "tap inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-bold tracking-[0.14em] uppercase",
-        stuck ? "bg-primary/15 text-crimson" : "bg-success/15 text-success",
+        configMissing
+          ? "bg-white/10 text-muted-foreground"
+          : stuck
+            ? "bg-primary/15 text-crimson"
+            : "bg-success/15 text-success",
         className,
       )}
     >
       {!online ? (
         <CloudOff className="size-3.5" />
+      ) : configMissing ? (
+        <Wifi className="size-3.5" />
       ) : stuck ? (
         <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} />
       ) : (
@@ -37,9 +56,11 @@ export function SyncBadge({ className }: { className?: string }) {
       )}
       {!online
         ? `Offline${pending ? ` · ${pending} queued` : ""}`
-        : pending
-          ? `Syncing ${pending}`
-          : "Live"}
+        : configMissing
+          ? "Local"
+          : pending
+            ? `Syncing ${pending}`
+            : "Live"}
     </motion.button>
   );
 }

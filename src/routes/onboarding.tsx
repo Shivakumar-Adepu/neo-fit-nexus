@@ -130,10 +130,15 @@ function Onboarding() {
         </GlassCard>
       </div>
 
-      <div className="mt-8">
-        <FlexButton onClick={submit} className={cn(valid && "animate-glowpulse")}>
+      <div className="mt-8 space-y-2">
+        <FlexButton onClick={submit} className={cn(valid && "animate-glowpulse", !valid && "opacity-70")}>
           Continue <ArrowRight className="size-4" />
         </FlexButton>
+        {!valid && (
+          <p className="text-center text-xs text-muted-foreground">
+            Enter your name (at least 2 characters) and select an option above to continue.
+          </p>
+        )}
       </div>
     </Screen>
   );

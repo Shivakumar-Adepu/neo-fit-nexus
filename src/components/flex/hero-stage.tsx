@@ -80,7 +80,7 @@ export function HeroStage({
 }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const ghostRef = useRef<HTMLVideoElement | null>(null);
-  const [interpOn, setInterpOn] = useState(true);
+  const [interpOn, setInterpOn] = useState(false);
   const phaseCb = useRef(onLoopPhase);
   phaseCb.current = onLoopPhase;
   const modeCb = useRef(onModeChange);
@@ -100,10 +100,10 @@ export function HeroStage({
     setFailed(false);
   }, [clip, retryKey]);
 
-  // A stronger/weaker preference deserves a fresh attempt at interpolation
-  // even if the device backed off under the previous setting.
+  // Keep native playback clean: a second seeked <video> layer causes
+  // buffering, decoder stalls, and ghost frames on real H.264 MP4 loops.
   useEffect(() => {
-    setInterpOn(true);
+    setInterpOn(false);
   }, [smoothing, clip, retryKey]);
 
   useEffect(() => {
@@ -185,7 +185,7 @@ export function HeroStage({
       const index = Math.floor(t / plan.frameStep);
       const frac = t / plan.frameStep - index;
       const next = ((index + 1) * plan.frameStep) % v.duration;
-      if (Math.abs(next - seekedTo) > plan.frameStep / 4) {
+      if (Math.abs(next - seekedTo) > plan.frameStep / 4 && !g.seeking) {
         seekedTo = next;
         try {
           g.currentTime = next;
@@ -193,7 +193,7 @@ export function HeroStage({
           /* seek races are harmless */
         }
       }
-      g.style.opacity = String(blendCurve(frac) * plan.strength);
+      g.style.opacity = g.seeking ? "0" : String(blendCurve(frac) * plan.strength);
       raf = requestAnimationFrame(tick);
     };
 
@@ -303,7 +303,7 @@ export function HeroStage({
             ? { duration: fallbackLoop / 2, repeat: Infinity, ease: "easeInOut" }
             : { duration: 0.3 }
         }
-        className="absolute inset-0 size-full object-contain object-bottom"
+        className="absolute inset-0 size-full object-contain object-center"
       />
 
       {!useFallback && (
@@ -320,9 +320,6 @@ export function HeroStage({
             preload="auto"
             onCanPlay={() => setReady(true)}
             onError={() => setFailed(true)}
-            onStalled={() => {
-              if (!ready) setFailed(true);
-            }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -330,7 +327,7 @@ export function HeroStage({
               duration: reduced ? 0.2 : CLIP_TRANSITION_SECONDS,
               ease: "easeInOut",
             }}
-            className="absolute inset-0 size-full object-contain object-bottom"
+            className="absolute inset-0 size-full object-contain object-center"
           />
         </AnimatePresence>
       )}
@@ -349,7 +346,7 @@ export function HeroStage({
           aria-hidden
           tabIndex={-1}
           style={{ opacity: 0 }}
-          className="pointer-events-none absolute inset-0 size-full object-contain object-bottom transition-none"
+          className="pointer-events-none absolute inset-0 size-full object-contain object-center transition-none"
         />
       )}
 

@@ -27,7 +27,7 @@ export const PLANS: Plan[] = [
     price: 3500,
     period: "per year",
     days: 365,
-    perks: ["Everything in Monthly", "12 months of access", "Best value — 2 months free"],
+    perks: ["Everything in Monthly", "12 months of access", "Save ₹100 vs monthly"],
   },
 ];
 

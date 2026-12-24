@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Locate,
   MapPin,
   Minus,
+  Phone,
   Plus,
   Star,
   Users,
@@ -99,6 +100,14 @@ function Doorstep() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [address, setAddress] = useState({ flat: "", area: "", city: "", landmark: "" });
+
+  useEffect(() => {
+    const pre = window.sessionStorage.getItem("flex.preselectedTrainer");
+    if (pre) {
+      setTrainerId(pre);
+      window.sessionStorage.removeItem("flex.preselectedTrainer");
+    }
+  }, []);
 
   const duration = DURATIONS.find((d) => d.id === durationId);
   const base = duration?.price ?? 0;
@@ -401,6 +410,15 @@ function Doorstep() {
                               <Chip>{t.exp} exp</Chip>
                               <Chip>{t.distance}</Chip>
                               <Chip>ETA {t.eta}</Chip>
+                              {t.phone && (
+                                <a
+                                  href={`tel:+91${t.phone}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-crimson"
+                                >
+                                  <Phone className="size-3" /> {t.phone}
+                                </a>
+                              )}
                             </div>
                           </div>
                         </div>

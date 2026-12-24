@@ -1,6 +1,6 @@
 import { motion, type HTMLMotionProps } from "motion/react";
 import { Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function GlassCard({
@@ -116,10 +116,16 @@ export function Field({
 
 export function FlexInput({
   className,
+  id,
+  name,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement>) {
+  const autoId = useId();
+  const resolvedId = id ?? autoId;
   return (
     <input
+      id={resolvedId}
+      name={name ?? resolvedId}
       {...props}
       className={cn(
         "glass tap w-full rounded-2xl px-4 text-base text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",

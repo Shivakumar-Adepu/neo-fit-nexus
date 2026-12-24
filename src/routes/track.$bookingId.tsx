@@ -44,9 +44,17 @@ function Track() {
   const hydrated = useHydrated();
   const { booking, feed } = useLiveBooking(bookingId);
   const [prev, setPrev] = useState<LatLng | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const dest = booking?.dest ?? DEFAULT_DEST;
   const trainer = feed?.pos ?? null;
+
+  useEffect(() => {
+    if (!feed) return;
+    setNowMs(Date.now());
+    const t = window.setInterval(() => setNowMs(Date.now()), 15000);
+    return () => window.clearInterval(t);
+  }, [feed]);
 
   useEffect(() => {
     if (trainer) setPrev((p) => (p && p.lat === trainer.lat && p.lng === trainer.lng ? p : trainer));
@@ -57,7 +65,7 @@ function Track() {
     () => (trainer && prev ? bearing(prev, trainer) : 0),
     [trainer, prev],
   );
-  const moving = !!trainer && !!feed && Date.now() - feed.at < 120000;
+  const moving = !!trainer && !!feed && nowMs - feed.at < 120000;
   const arrived =
     booking?.status === "Arrived" ||
     booking?.status === "Completed" ||
@@ -225,15 +233,22 @@ function Track() {
                       <Star className="size-3.5 fill-crimson text-crimson" /> {t?.rating} ·{" "}
                       {t?.speciality}
                     </p>
+                    {t?.phone && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        +91 {t.phone}
+                      </p>
+                    )}
                   </div>
-                  <a
-                    href="tel:+918000000000"
-                    onClick={() => haptic(16)}
-                    aria-label={`Call ${t?.name ?? "trainer"}`}
-                    className="tap grid size-12 shrink-0 place-items-center rounded-2xl grad-red text-primary-foreground"
-                  >
-                    <Phone className="size-5" />
-                  </a>
+                  {t?.phone && (
+                    <a
+                      href={`tel:+91${t.phone}`}
+                      onClick={() => haptic(16)}
+                      aria-label={`Call ${t.name}`}
+                      className="tap grid size-12 shrink-0 place-items-center rounded-2xl grad-red text-primary-foreground"
+                    >
+                      <Phone className="size-5" />
+                    </a>
+                  )}
                 </div>
 
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -245,7 +260,7 @@ function Track() {
                     <MapPin className="mr-1 inline size-3" />
                     {booking.address.area}
                   </Chip>
-                  <Chip>{booking.status}</Chip>
+                  <Chip>{booking.status === "EnRoute" ? "En Route" : booking.status}</Chip>
                 </div>
               </GlassCard>
             </motion.div>

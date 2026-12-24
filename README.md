@@ -750,15 +750,15 @@ Generate a complete, premium-quality mobile application that feels like a real s
 
 Every screen should be visually stunning, highly animated, extremely intuitive, and polished with modern 3D glassmorphism, smooth interactions, premium typography, realistic depth, elegant transitions, and a luxury fitness brand identity.
 
-This project was built with [Lovable](https://lovable.dev).
+This project was built with a web app editor.
 
-## Build with Lovable
+## Continue Developing
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/6e198ff3-0ed3-4434-adac-f2b325aa5c74).
+Continue developing this project in the web editor or locally.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- **Ship faster**: describe what you want to build and iterate quickly on the code.
+- **Stay in sync**: changes are committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes stay synced with your connected workflow.
 
 ## Development
 

@@ -125,8 +125,14 @@ function Receipt() {
           {inr(booking.total)}
         </motion.p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <Chip tone="red">{booking.paymentMethod ?? "UPI"}</Chip>
-          <Chip>{booking.status}</Chip>
+          <Chip tone="green">Paid via {booking.paymentMethod ?? "UPI"}</Chip>
+          <Chip tone={booking.status === "Completed" || booking.status === "Arrived" ? "green" : "red"}>
+            {booking.status === "Pending"
+              ? "Awaiting trainer"
+              : booking.status === "EnRoute"
+                ? "En Route"
+                : booking.status}
+          </Chip>
         </div>
         <button
           type="button"
@@ -179,7 +185,9 @@ function Receipt() {
               {[addr?.flat, addr?.area, addr?.city].filter(Boolean).join(", ") ||
                 "Address on file"}
               {addr?.landmark ? (
-                <span className="block text-muted-foreground">Near {addr.landmark}</span>
+                <span className="block text-muted-foreground">
+                  Near {addr.landmark.replace(/^near\s+/i, "").trim()}
+                </span>
               ) : null}
             </span>
           </p>

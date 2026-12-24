@@ -29,6 +29,8 @@ export type SyncState = {
   syncing: boolean;
   lastSyncedAt: number | null;
   lastError: string | null;
+  /** True when the backend is missing required server env vars (local demo mode). */
+  configMissing: boolean;
 };
 
 let state: SyncState = {
@@ -37,7 +39,13 @@ let state: SyncState = {
   syncing: false,
   lastSyncedAt: null,
   lastError: null,
+  configMissing: false,
 };
+
+export function isConfigError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /Missing Supabase environment variable/i.test(msg);
+}
 
 const listeners = new Set<(s: SyncState) => void>();
 
@@ -108,6 +116,7 @@ async function send(item: OutboxItem) {
 
 export async function flushOutbox(): Promise<void> {
   if (typeof window === "undefined" || flushing) return;
+  if (state.configMissing) return;
   const queue = readQueue();
   if (queue.length === 0) {
     setState({ pending: 0, lastError: null });
@@ -122,6 +131,7 @@ export async function flushOutbox(): Promise<void> {
   setState({ syncing: true });
   const remaining: OutboxItem[] = [];
   let failed = false;
+  let configErr = false;
   let message: string | null = null;
 
   for (const item of queue) {
@@ -133,6 +143,7 @@ export async function flushOutbox(): Promise<void> {
       await send(item);
     } catch (err) {
       failed = true;
+      configErr = isConfigError(err);
       message = err instanceof Error ? err.message : "Network unavailable";
       remaining.push({ ...item, tries: item.tries + 1 });
     }
@@ -144,14 +155,15 @@ export async function flushOutbox(): Promise<void> {
     syncing: false,
     online: navigator.onLine,
     lastError: failed ? message : null,
+    configMissing: configErr,
     lastSyncedAt: failed ? state.lastSyncedAt : Date.now(),
   });
 
-  if (failed) {
+  if (failed && !configErr) {
     backoff = Math.min(backoff ? backoff * 2 : 2000, 30000);
     if (retryTimer) window.clearTimeout(retryTimer);
     retryTimer = window.setTimeout(() => void flushOutbox(), backoff);
-  } else {
+  } else if (!failed) {
     backoff = 0;
   }
 }
@@ -191,5 +203,6 @@ export function useSyncState() {
 
 export function retryNow() {
   backoff = 0;
+  setState({ configMissing: false, lastError: null });
   void flushOutbox();
 }

@@ -370,7 +370,7 @@ export const BADGES: BadgeDef[] = [
   { id: "strength", name: "Strength Master", hint: "10 missions with Titan Prime", test: (s) => (s.byHero.titan ?? 0) >= 10 },
   { id: "yoga", name: "Yoga Master", hint: "10 missions with Zen Master Aria", test: (s) => (s.byHero.aria ?? 0) >= 10 },
   { id: "cardio", name: "Cardio Beast", hint: "10 missions with Blaze Sentinel", test: (s) => (s.byHero.blaze ?? 0) >= 10 },
-  { id: "consistency", name: "Consistency King", hint: "Complete 25 missions", test: (s) => s.missions >= 25 },
+  { id: "consistency", name: "Consistency Champ", hint: "Complete 25 missions", test: (s) => s.missions >= 25 },
 ];
 
 export const HERO_DURATIONS = [10, 25, 35, 50];

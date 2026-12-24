@@ -33,6 +33,9 @@ const ANCHORS: Record<string, number[]> = {
   "Cool Burn Down": [SETUP, 0.35, 0.6, 0.88],
 
   // Titan — strength
+  "Bodyweight Squat": [SETUP, ECCENTRIC, PEAK, DRIVE],
+  "Burpee": [SETUP, ECCENTRIC, DRIVE, 0.92],
+  "Dumbbell Front Raise": [SETUP, ECCENTRIC, PEAK, DRIVE],
   "Iron Warm-Up": [SETUP, 0.3, 0.58, 0.86],
   "Push-Up Ladder": [SETUP, ECCENTRIC, PEAK, DRIVE],
   "Bodyweight Squats": [SETUP, ECCENTRIC, PEAK, DRIVE],
@@ -65,6 +68,9 @@ const ANCHORS: Record<string, number[]> = {
   "Guardian Cooldown": [SETUP, 0.32, 0.6, 0.88],
 
   // Nova — bed training
+  "Abdominal Crunch": [SETUP, ECCENTRIC, PEAK, DRIVE],
+  "Glute Bridge": [SETUP, ECCENTRIC, PEAK, DRIVE],
+  "Lying Leg Raise": [SETUP, ECCENTRIC, PEAK, DRIVE],
   "Bed Activation": [SETUP, 0.28, 0.56, 0.84],
   "Bicycle Kicks": [SETUP, 0.25, PEAK, 0.78],
   "Stomach Crunches": [SETUP, ECCENTRIC, PEAK, DRIVE],

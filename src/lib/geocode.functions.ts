@@ -5,7 +5,7 @@ const coordsSchema = z.object({ lat: z.number(), lng: z.number() });
 
 /** Reverse-geocode a GPS fix into a street address (server-side, avoids CORS). */
 export const reverseGeocode = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => coordsSchema.parse(input))
+  .validator((input: unknown) => coordsSchema.parse(input))
   .handler(async ({ data }) => {
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${data.lat}&lon=${data.lng}&zoom=18&addressdetails=1`;
     const res = await fetch(url, {

@@ -66,6 +66,12 @@ export function resetApp() {
   window.localStorage.removeItem(USER_KEY);
   window.localStorage.removeItem(BOOKINGS_KEY);
   window.localStorage.removeItem("flex.hero");
+  window.localStorage.removeItem("flex.membership");
+  window.localStorage.removeItem("flex.outbox");
+  window.localStorage.removeItem("flex.session");
+  window.localStorage.removeItem("flex.accounts");
+  window.sessionStorage.removeItem("flex.draft");
+  window.sessionStorage.removeItem("flex.mission");
   window.dispatchEvent(new Event("flex:update"));
 }
 

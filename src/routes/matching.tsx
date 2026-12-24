@@ -123,6 +123,8 @@ function Matching() {
         <div className="flex items-center gap-2 rounded-2xl glass-strong px-3 py-2">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
+            id="matching-search"
+            name="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search trainer or speciality"
@@ -273,9 +275,11 @@ function Matching() {
             className="mt-6"
           >
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-success/15 px-4 py-2 text-sm font-bold text-success">
-              <Check className="size-4" /> Trainer locked · on the way
+              <Check className="size-4" /> Trainer saved for your booking
             </p>
-            <FlexButton onClick={() => navigate({ to: "/bookings" })}>Go to my bookings</FlexButton>
+            <FlexButton onClick={() => navigate({ to: draft ? "/payment" : "/doorstep" })}>
+              {draft ? "Continue to payment" : "Complete booking"}
+            </FlexButton>
           </motion.div>
         ) : (
           <FlexButton
@@ -283,6 +287,16 @@ function Matching() {
             disabled={!active}
             onClick={() => {
               haptic(16);
+              if (active) {
+                const raw = window.sessionStorage.getItem("flex.draft");
+                if (raw) {
+                  const nextDraft = { ...(JSON.parse(raw) as Draft), trainerId: active.baseId };
+                  window.sessionStorage.setItem("flex.draft", JSON.stringify(nextDraft));
+                  setDraft(nextDraft);
+                } else {
+                  window.sessionStorage.setItem("flex.preselectedTrainer", active.baseId);
+                }
+              }
               setAccepted(true);
             }}
           >
