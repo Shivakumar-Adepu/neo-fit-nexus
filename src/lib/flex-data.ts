@@ -8,8 +8,6 @@ import nova from "@/assets/nova.jpg";
 import titan from "@/assets/titan.jpg";
 import aria from "@/assets/aria.jpg";
 import trainer1 from "@/assets/trainer1.jpg";
-import trainer2 from "@/assets/trainer2.jpg";
-import trainer3 from "@/assets/trainer3.jpg";
 
 export type Gender = "male" | "female" | "other";
 
@@ -72,58 +70,31 @@ export const DURATIONS = [
   { id: "50", label: "50 Minutes", minutes: 50, price: 600, note: "Full body deep work" },
 ] as const;
 
-export const TRAINERS = [
+export const TRAINERS: Array<{
+  id: string;
+  name: string;
+  phone?: string;
+  photo: string;
+  gender: "male" | "female";
+  exp: string;
+  rating: number;
+  speciality: string;
+  bio: string;
+  distance: string;
+  eta: string;
+}> = [
   {
     id: "prem",
     name: "Prem",
     phone: "7032386889",
     photo: trainer1,
-    gender: "male" as const,
+    gender: "male",
     exp: "5 yrs",
     rating: 4.9,
     speciality: "Personal Training · Strength",
     bio: "Certified doorstep trainer. Available to book directly for your session.",
     distance: "1.2 km",
     eta: "10 min",
-  },
-  {
-    id: "arjun",
-    name: "Arjun Mehta",
-    phone: undefined as string | undefined,
-    photo: trainer1,
-    gender: "male" as const,
-    exp: "7 yrs",
-    rating: 4.9,
-    speciality: "Body Strength · EMOM",
-    bio: "Ex-athlete turned coach. Builds raw strength with zero equipment.",
-    distance: "1.8 km",
-    eta: "12 min",
-  },
-  {
-    id: "kiara",
-    name: "Kiara Sharma",
-    phone: undefined as string | undefined,
-    photo: trainer2,
-    gender: "female" as const,
-    exp: "5 yrs",
-    rating: 4.8,
-    speciality: "Yoga · Dance Fitness",
-    bio: "Certified yoga therapist bringing calm, control and serious cardio.",
-    distance: "2.4 km",
-    eta: "16 min",
-  },
-  {
-    id: "dev",
-    name: "Dev Kapoor",
-    phone: undefined as string | undefined,
-    photo: trainer3,
-    gender: "male" as const,
-    exp: "9 yrs",
-    rating: 5.0,
-    speciality: "Gym Workout · Mobility",
-    bio: "Strength & conditioning specialist. Obsessed with clean form.",
-    distance: "3.1 km",
-    eta: "19 min",
   },
 ];
 

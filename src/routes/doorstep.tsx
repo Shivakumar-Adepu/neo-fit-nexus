@@ -366,7 +366,7 @@ function Doorstep() {
 
             {step === 4 && (
               <div className="space-y-4">
-                {user?.gender === "female" && (
+                {user?.gender === "female" && trainers.some((t) => t.gender === "female") && (
                   <p className="text-xs text-crimson">
                     Female trainers are enabled for your profile.
                   </p>
