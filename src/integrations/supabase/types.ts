@@ -10,39 +10,164 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
-      jobs: {
+      bookings: {
         Row: {
           accepted_at: string | null
-          booking: Json
-          city: string | null
+          address: NonNullable<Json>
           created_at: string
-          feed: Json | null
+          dest_lat: number | null
+          dest_lng: number | null
+          duration_id: string
           id: string
+          mode: string
+          participants: number
+          payment_method: string | null
+          payment_ref: string | null
+          scheduled_date: string
+          scheduled_time: string
           status: string
+          total: number
+          trainee_id: string
+          trainer_lat: number | null
+          trainer_lng: number | null
+          trainer_loc_at: string | null
+          trainer_loc_source: string | null
+          trainer_record_id: string | null
+          trainer_user_id: string | null
           updated_at: string
+          workout_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
-          booking: Json
-          city?: string | null
+          address: NonNullable<Json>
           created_at?: string
-          feed?: Json | null
+          dest_lat?: number | null
+          dest_lng?: number | null
+          duration_id: string
           id: string
+          mode: string
+          participants: number
+          payment_method?: string | null
+          payment_ref?: string | null
+          scheduled_date: string
+          scheduled_time: string
           status?: string
+          total: number
+          trainee_id: string
+          trainer_lat?: number | null
+          trainer_lng?: number | null
+          trainer_loc_at?: string | null
+          trainer_loc_source?: string | null
+          trainer_record_id?: string | null
+          trainer_user_id?: string | null
           updated_at?: string
+          workout_id: string
         }
         Update: {
           accepted_at?: string | null
-          booking?: Json
-          city?: string | null
+          address?: NonNullable<Json>
           created_at?: string
-          feed?: Json | null
+          dest_lat?: number | null
+          dest_lng?: number | null
+          duration_id?: string
           id?: string
+          mode?: string
+          participants?: number
+          payment_method?: string | null
+          payment_ref?: string | null
+          scheduled_date?: string
+          scheduled_time?: string
           status?: string
+          total?: number
+          trainee_id?: string
+          trainer_lat?: number | null
+          trainer_lng?: number | null
+          trainer_loc_at?: string | null
+          trainer_loc_source?: string | null
+          trainer_record_id?: string | null
+          trainer_user_id?: string | null
+          updated_at?: string
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_trainer_record_id_fkey"
+            columns: ["trainer_record_id"]
+            isOneToOne: false
+            referencedRelation: "trainers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memberships: {
+        Row: {
+          amount: number
+          created_at: string
+          expires_at: string
+          id: string
+          payment_ref: string
+          plan: string
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          expires_at: string
+          id?: string
+          payment_ref: string
+          plan: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payment_ref?: string
+          plan?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          gender: string | null
+          goal: string | null
+          id: string
+          name: string
+          phone: string | null
+          role: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          gender?: string | null
+          goal?: string | null
+          id: string
+          name: string
+          phone?: string | null
+          role: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          gender?: string | null
+          goal?: string | null
+          id?: string
+          name?: string
+          phone?: string | null
+          role?: string
           updated_at?: string
         }
         Relationships: []
@@ -56,6 +181,7 @@ export type Database = {
           token: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           created_at?: string
@@ -71,6 +197,113 @@ export type Database = {
           role?: string
           token?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      trainers: {
+        Row: {
+          bio: string | null
+          certification: string | null
+          city: string
+          created_at: string
+          experience: string
+          fee: number
+          gender: string
+          id: string
+          is_active: boolean
+          is_available: boolean
+          lat: number | null
+          lng: number | null
+          name: string
+          phone: string | null
+          photo_url: string | null
+          rating: number
+          teaches: string[]
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bio?: string | null
+          certification?: string | null
+          city?: string
+          created_at?: string
+          experience?: string
+          fee?: number
+          gender?: string
+          id?: string
+          is_active?: boolean
+          is_available?: boolean
+          lat?: number | null
+          lng?: number | null
+          name: string
+          phone?: string | null
+          photo_url?: string | null
+          rating?: number
+          teaches?: string[]
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          bio?: string | null
+          certification?: string | null
+          city?: string
+          created_at?: string
+          experience?: string
+          fee?: number
+          gender?: string
+          id?: string
+          is_active?: boolean
+          is_available?: boolean
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          phone?: string | null
+          photo_url?: string | null
+          rating?: number
+          teaches?: string[]
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      workout_progress: {
+        Row: {
+          badges: string[]
+          by_hero: NonNullable<Json>
+          kcal: number
+          last_day: string
+          minutes: number
+          missions: number
+          streak: number
+          updated_at: string
+          user_id: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          badges?: string[]
+          by_hero?: NonNullable<Json>
+          kcal?: number
+          last_day?: string
+          minutes?: number
+          missions?: number
+          streak?: number
+          updated_at?: string
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          badges?: string[]
+          by_hero?: NonNullable<Json>
+          kcal?: number
+          last_day?: string
+          minutes?: number
+          missions?: number
+          streak?: number
+          updated_at?: string
+          user_id?: string
+          xp?: number
         }
         Relationships: []
       }

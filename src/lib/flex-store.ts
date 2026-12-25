@@ -20,6 +20,10 @@ export type Booking = {
   durationId: string;
   participants: number;
   trainerId: string;
+  trainerRecordId?: string | null;
+  trainerUserId?: string | null;
+  trainerName?: string;
+  trainerPhone?: string;
   date: string;
   time: string;
   address: { flat: string; area: string; city: string; landmark: string };
@@ -70,6 +74,7 @@ export function resetApp() {
   window.localStorage.removeItem("flex.outbox");
   window.localStorage.removeItem("flex.session");
   window.localStorage.removeItem("flex.accounts");
+  window.localStorage.removeItem("flex.pending_profile");
   window.sessionStorage.removeItem("flex.draft");
   window.sessionStorage.removeItem("flex.mission");
   window.dispatchEvent(new Event("flex:update"));

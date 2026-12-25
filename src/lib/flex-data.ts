@@ -7,7 +7,6 @@ import blaze from "@/assets/blaze.jpg";
 import nova from "@/assets/nova.jpg";
 import titan from "@/assets/titan.jpg";
 import aria from "@/assets/aria.jpg";
-import trainer1 from "@/assets/trainer1.jpg";
 
 export type Gender = "male" | "female" | "other";
 
@@ -70,6 +69,10 @@ export const DURATIONS = [
   { id: "50", label: "50 Minutes", minutes: 50, price: 600, note: "Full body deep work" },
 ] as const;
 
+/**
+ * Doorstep trainers are loaded live from Supabase (`public.trainers`).
+ * Only real joined & active trainers appear — see `src/lib/trainers.ts`.
+ */
 export const TRAINERS: Array<{
   id: string;
   name: string;
@@ -82,21 +85,7 @@ export const TRAINERS: Array<{
   bio: string;
   distance: string;
   eta: string;
-}> = [
-  {
-    id: "prem",
-    name: "Prem",
-    phone: "7032386889",
-    photo: trainer1,
-    gender: "male",
-    exp: "5 yrs",
-    rating: 4.9,
-    speciality: "Personal Training · Strength",
-    bio: "Certified doorstep trainer. Available to book directly for your session.",
-    distance: "1.2 km",
-    eta: "10 min",
-  },
-];
+}> = [];
 
 export const AVATARS = [
   {

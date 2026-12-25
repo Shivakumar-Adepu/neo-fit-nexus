@@ -56,7 +56,9 @@ function SignUp() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  // trainee
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
+  // shared / trainee
   const [gender, setGender] = useState<Gender | null>(null);
   const [goal, setGoal] = useState("");
   // trainer
@@ -94,7 +96,7 @@ function SignUp() {
     setTeaches((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   }
 
-  function submit(e?: React.FormEvent) {
+  async function submit(e?: React.FormEvent) {
     e?.preventDefault();
     if (!valid) {
       toast.error(
@@ -104,13 +106,14 @@ function SignUp() {
       );
       return;
     }
-    const res = signUp({
+    setSubmitting(true);
+    const res = await signUp({
       role,
       name: name.trim(),
       email,
       password,
       phone: phone.trim() || undefined,
-      gender: role === "trainee" ? gender! : undefined,
+      gender: gender ?? (role === "trainer" ? "male" : undefined),
       goal: role === "trainee" ? goal || undefined : undefined,
       trainer:
         role === "trainer"
@@ -124,17 +127,42 @@ function SignUp() {
             }
           : undefined,
     });
+    setSubmitting(false);
     if (!res.ok) {
       toast.error(res.error);
+      return;
+    }
+    if (res.needsConfirmation) {
+      haptic(HAPTIC.complete);
+      setConfirmEmail(res.email);
+      toast.success("Account created! Confirm your email, then log in.");
       return;
     }
     haptic(HAPTIC.complete);
     toast.success(
       role === "trainer"
-        ? "You're live — booking requests will land on your dashboard."
+        ? "You're live & available! Clients can now see and book you."
         : `Welcome to Flex, ${name.trim().split(" ")[0]}!`,
     );
     navigate({ to: role === "trainer" ? "/trainer/dashboard" : "/home" });
+  }
+
+  if (confirmEmail) {
+    return (
+      <Screen className="flex flex-col items-center justify-center gap-4 text-center">
+        <span className="grid size-16 place-items-center rounded-full bg-success/15 text-success">
+          <Check className="size-8" />
+        </span>
+        <h1 className="font-display text-3xl uppercase">Confirm your email</h1>
+        <p className="max-w-xs text-sm text-muted-foreground">
+          We sent a confirmation link to <strong className="text-foreground">{confirmEmail}</strong>.
+          Once confirmed, log in and {role === "trainer" ? "your trainer profile will automatically go live." : "start training!"}
+        </p>
+        <Link to="/login" className="w-full max-w-xs">
+          <FlexButton>Go to Log in</FlexButton>
+        </Link>
+      </Screen>
+    );
   }
 
   const Icon = role === "trainer" ? Dumbbell : Users;
@@ -278,6 +306,28 @@ function SignUp() {
                 </Field>
               </div>
               <div className="mt-4">
+                <Field label="Gender">
+                  <div className="grid grid-cols-3 gap-2">
+                    {GENDERS.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setGender(g.id)}
+                        aria-pressed={gender === g.id}
+                        className={cn(
+                          "tap rounded-2xl px-2 py-3 text-xs font-bold uppercase",
+                          gender === g.id
+                            ? "grad-red text-primary-foreground"
+                            : "border border-border text-muted-foreground",
+                        )}
+                      >
+                        {g.id === "other" ? "Other" : g.label}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+              </div>
+              <div className="mt-4">
                 <Field label="Short bio">
                   <textarea
                     id="trainer-bio"
@@ -351,8 +401,14 @@ function SignUp() {
           </>
         )}
 
-        <FlexButton type="button" onClick={() => submit()} className={cn(valid && "animate-glowpulse")}>
-          Create account <ArrowRight className="size-4" />
+        <FlexButton
+          type="button"
+          disabled={submitting}
+          loading={submitting}
+          onClick={() => void submit()}
+          className={cn(valid && "animate-glowpulse")}
+        >
+          {submitting ? "Creating account..." : "Create account"} <ArrowRight className="size-4" />
         </FlexButton>
       </form>
 

@@ -3,8 +3,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Loader2, MapPin, Phone, Radio, Star, Timer } from "lucide-react";
 import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
-import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
-import { inr, useHydrated } from "@/lib/flex-store";
+import { WORKOUT_MAP } from "@/lib/flex-data";
+import { supabase } from "@/integrations/supabase/client";
+import { dbRowToBooking, dbRowToFeed, fetchCloudBookingById, type DbBookingRow } from "@/lib/bookings-db";
+import { trainerPhoto, trainerSpeciality, useActiveTrainers } from "@/lib/trainers";
+import { inr, useHydrated, type Booking } from "@/lib/flex-store";
 import { haptic } from "@/lib/haptics";
 import { BookingTimeline, stageOf } from "@/components/flex/booking-timeline";
 import { SyncBadge } from "@/components/flex/sync-badge";
@@ -42,9 +45,38 @@ function Track() {
   const { bookingId } = Route.useParams();
   const navigate = useNavigate();
   const hydrated = useHydrated();
-  const { booking, feed } = useLiveBooking(bookingId);
+  const { booking: localBooking, feed: localFeed } = useLiveBooking(bookingId);
+  const { trainers: liveTrainers } = useActiveTrainers();
+  const [cloudBooking, setCloudBooking] = useState<Booking | null>(null);
+  const [cloudFeed, setCloudFeed] = useState<ReturnType<typeof dbRowToFeed>>(null);
   const [prev, setPrev] = useState<LatLng | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    let cancelled = false;
+    const apply = (row: DbBookingRow | null) => {
+      if (cancelled || !row) return;
+      setCloudBooking(dbRowToBooking(row));
+      setCloudFeed(dbRowToFeed(row));
+    };
+    void fetchCloudBookingById(bookingId).then(apply).catch(() => undefined);
+
+    const channel = supabase
+      .channel(`track-booking-${bookingId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bookings", filter: `id=eq.${bookingId}` },
+        (payload) => apply(payload.new as DbBookingRow),
+      )
+      .subscribe();
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(channel);
+    };
+  }, [bookingId]);
+
+  const booking = cloudBooking ?? localBooking;
+  const feed = cloudFeed ?? localFeed;
 
   const dest = booking?.dest ?? DEFAULT_DEST;
   const trainer = feed?.pos ?? null;
@@ -104,7 +136,9 @@ function Track() {
     );
   }
 
-  const t = TRAINER_MAP[booking.trainerId];
+  const t = liveTrainers.find((x) => x.id === (booking.trainerRecordId ?? booking.trainerId));
+  const trainerName = t?.name ?? booking.trainerName ?? "Your trainer";
+  const trainerPhone = t?.phone ?? booking.trainerPhone;
   const waiting = booking.status === "Pending";
 
   return (
@@ -121,7 +155,7 @@ function Track() {
             dest={dest}
             trainer={trainer}
             heading={heading}
-            trainerName={t?.name ?? "Trainer"}
+            trainerName={trainerName}
           />
         </Suspense>
         <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-background to-transparent" />
@@ -215,35 +249,33 @@ function Track() {
                 </div>
 
                 <div className="mt-4 flex items-center gap-3 border-t border-border pt-4">
-                  {t && (
-                    <img
-                      src={t.photo}
-                      alt={t.name}
-                      loading="lazy"
-                      width={512}
-                      height={512}
-                      className="size-14 shrink-0 rounded-2xl object-cover"
-                    />
-                  )}
+                  <img
+                    src={trainerPhoto(t)}
+                    alt={trainerName}
+                    loading="lazy"
+                    width={512}
+                    height={512}
+                    className="size-14 shrink-0 rounded-2xl object-cover"
+                  />
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate font-display text-lg uppercase">
-                      {t?.name ?? "Your trainer"}
+                      {trainerName}
                     </h2>
                     <p className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Star className="size-3.5 fill-crimson text-crimson" /> {t?.rating} ·{" "}
-                      {t?.speciality}
+                      <Star className="size-3.5 fill-crimson text-crimson" />{" "}
+                      {t ? `${Number(t.rating).toFixed(1)} · ${trainerSpeciality(t)}` : "Verified Trainer"}
                     </p>
-                    {t?.phone && (
+                    {trainerPhone && (
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        +91 {t.phone}
+                        +91 {trainerPhone}
                       </p>
                     )}
                   </div>
-                  {t?.phone && (
+                  {trainerPhone && (
                     <a
-                      href={`tel:+91${t.phone}`}
+                      href={`tel:+91${trainerPhone}`}
                       onClick={() => haptic(16)}
-                      aria-label={`Call ${t.name}`}
+                      aria-label={`Call ${trainerName}`}
                       className="tap grid size-12 shrink-0 place-items-center rounded-2xl grad-red text-primary-foreground"
                     >
                       <Phone className="size-5" />

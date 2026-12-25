@@ -31,10 +31,10 @@ import {
 import {
   DURATIONS,
   TIME_SLOTS,
-  TRAINERS,
   UNAVAILABLE,
   WORKOUTS,
 } from "@/lib/flex-data";
+import { trainerPhoto, trainerSpeciality, useActiveTrainers } from "@/lib/trainers";
 import { inr, useFlex } from "@/lib/flex-store";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +74,10 @@ export type Draft = {
   durationId: string;
   participants: number;
   trainerId: string;
+  trainerRecordId?: string | null;
+  trainerUserId?: string | null;
+  trainerName?: string;
+  trainerPhone?: string;
   date: string;
   time: string;
   address: { flat: string; area: string; city: string; landmark: string };
@@ -115,9 +119,18 @@ function Doorstep() {
   const fee = base ? 49 : 0;
   const total = base + extra + fee;
 
+  const { trainers: liveTrainers, loading: trainersLoading } = useActiveTrainers();
+
   const trainers = useMemo(
-    () => (user?.gender === "female" ? TRAINERS : TRAINERS.filter((t) => t.gender !== "female")),
-    [user?.gender],
+    () =>
+      user?.gender === "female"
+        ? liveTrainers
+        : liveTrainers.filter((t) => t.gender !== "female"),
+    [liveTrainers, user?.gender],
+  );
+  const selectedTrainer = useMemo(
+    () => trainers.find((t) => t.id === trainerId) ?? liveTrainers.find((t) => t.id === trainerId) ?? null,
+    [trainers, liveTrainers, trainerId],
   );
 
   const canNext = [
@@ -154,6 +167,10 @@ function Doorstep() {
       durationId,
       participants,
       trainerId,
+      trainerRecordId: selectedTrainer?.id ?? null,
+      trainerUserId: selectedTrainer?.user_id ?? null,
+      trainerName: selectedTrainer?.name ?? "Trainer",
+      trainerPhone: selectedTrainer?.phone ?? undefined,
       date: mode === "now" ? "Today" : date,
       time: mode === "now" ? "ASAP" : time,
       address,
@@ -371,75 +388,93 @@ function Doorstep() {
                     Female trainers are enabled for your profile.
                   </p>
                 )}
-                {trainers.map((t, i) => {
-                  const active = trainerId === t.id;
-                  return (
-                    <motion.div
-                      key={t.id}
-                      initial={{ opacity: 0, y: 18 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.06 }}
-                    >
-                      <GlassCard
-                        glow={active}
-                        whileHover={{ y: -4 }}
-                        className={cn(active && "bg-primary/10")}
+                {trainersLoading && (
+                  <GlassCard className="py-10 text-center text-sm text-muted-foreground">
+                    Loading live active trainers...
+                  </GlassCard>
+                )}
+                {!trainersLoading && trainers.length === 0 && (
+                  <GlassCard className="py-10 text-center">
+                    <p className="font-display text-xl uppercase">No active trainers right now</p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Only real trainers who join and turn on availability appear here. Check back
+                      shortly or sign up as a trainer.
+                    </p>
+                  </GlassCard>
+                )}
+                {!trainersLoading &&
+                  trainers.map((t, i) => {
+                    const active = trainerId === t.id;
+                    const speciality = trainerSpeciality(t);
+                    return (
+                      <motion.div
+                        key={t.id}
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.06 }}
                       >
-                        <div className="flex gap-3">
-                          <img
-                            src={t.photo}
-                            alt={t.name}
-                            loading="lazy"
-                            width={512}
-                            height={512}
-                            className="size-20 shrink-0 rounded-2xl object-cover"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <h3 className="truncate font-display text-lg uppercase">
-                                {t.name}
-                              </h3>
-                              <span className="flex shrink-0 items-center gap-1 text-sm">
-                                <Star className="size-3.5 fill-crimson text-crimson" />
-                                {t.rating}
-                              </span>
-                            </div>
-                            <p className="text-xs text-crimson">{t.speciality}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">{t.bio}</p>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                              <Chip>{t.exp} exp</Chip>
-                              <Chip>{t.distance}</Chip>
-                              <Chip>ETA {t.eta}</Chip>
-                              {t.phone && (
-                                <a
-                                  href={`tel:+91${t.phone}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-crimson"
-                                >
-                                  <Phone className="size-3" /> {t.phone}
-                                </a>
-                              )}
+                        <GlassCard
+                          glow={active}
+                          whileHover={{ y: -4 }}
+                          className={cn(active && "bg-primary/10")}
+                        >
+                          <div className="flex gap-3">
+                            <img
+                              src={trainerPhoto(t)}
+                              alt={t.name}
+                              loading="lazy"
+                              width={512}
+                              height={512}
+                              className="size-20 shrink-0 rounded-2xl object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="truncate font-display text-lg uppercase">
+                                  {t.name}
+                                </h3>
+                                <span className="flex shrink-0 items-center gap-1 text-sm">
+                                  <Star className="size-3.5 fill-crimson text-crimson" />
+                                  {Number(t.rating).toFixed(1)}
+                                </span>
+                              </div>
+                              <p className="text-xs text-crimson">{speciality}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {t.bio || "Verified doorstep trainer."}
+                              </p>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                <Chip tone="green">Available</Chip>
+                                <Chip>{t.experience} exp</Chip>
+                                <Chip>{t.city}</Chip>
+                                {t.phone && (
+                                  <a
+                                    href={`tel:+91${t.phone}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-crimson"
+                                  >
+                                    <Phone className="size-3" /> {t.phone}
+                                  </a>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <FlexButton
-                          size="md"
-                          variant={active ? "primary" : "glass"}
-                          className="mt-4"
-                          onClick={() => setTrainerId(t.id)}
-                        >
-                          {active ? (
-                            <>
-                              <Check className="size-4" /> Selected
-                            </>
-                          ) : (
-                            "Choose Trainer"
-                          )}
-                        </FlexButton>
-                      </GlassCard>
-                    </motion.div>
-                  );
-                })}
+                          <FlexButton
+                            size="md"
+                            variant={active ? "primary" : "glass"}
+                            className="mt-4"
+                            onClick={() => setTrainerId(t.id)}
+                          >
+                            {active ? (
+                              <>
+                                <Check className="size-4" /> Selected
+                              </>
+                            ) : (
+                              "Choose Trainer"
+                            )}
+                          </FlexButton>
+                        </GlassCard>
+                      </motion.div>
+                    );
+                  })}
               </div>
             )}
 
@@ -600,7 +635,7 @@ function Doorstep() {
                   <h3 className="mb-4 font-display text-xl uppercase">Your session</h3>
                   <SummaryRow
                     label="Trainer"
-                    value={TRAINERS.find((t) => t.id === trainerId)?.name ?? "—"}
+                    value={selectedTrainer?.name ?? "—"}
                   />
                   <SummaryRow
                     label="Workout"

@@ -1,34 +1,70 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { getBookings, type Booking } from "@/lib/flex-store";
-import { onDispatch, useCloudSync } from "@/lib/dispatch";
+import { onDispatch } from "@/lib/dispatch";
 import { useSession } from "@/lib/auth";
-import { useSyncEngine } from "@/lib/sync";
-
+import { dbRowToBooking, fetchCloudBookings, type DbBookingRow } from "@/lib/bookings-db";
 import { haptic, HAPTIC } from "@/lib/haptics";
 import { notifyPush } from "@/lib/push";
 
 /**
- * Global booking notifier — keeps both sides of a doorstep booking in sync:
- *  • Trainer gets an alert the moment a trainee books ("someone booked you").
- *  • Trainee gets a confirmation the moment the trainer accepts.
- * Nothing is ever missed: the last seen state is diffed on every dispatch.
+ * Global Realtime booking notifier:
+ *  • Syncs `public.bookings` from Supabase (when signed in) via Realtime.
+ *  • Alerts trainers immediately when a new booking arrives.
+ *  • Alerts trainees immediately when a trainer accepts / starts / arrives.
  */
 export function BookingNotifier() {
   const { session } = useSession();
   const seen = useRef<Map<string, string> | null>(null);
   const role = session?.role ?? "trainee";
+  const userId = session?.accountId ?? null;
 
-  // Keeps this device in step with the shared cloud board, so a booking made
-  // on one phone reaches the trainer's phone within a few seconds.
-  useCloudSync();
-  // Retries anything queued while the device was offline.
-  useSyncEngine();
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
 
+    const syncCloud = async () => {
+      try {
+        const rows = await fetchCloudBookings();
+        if (cancelled) return;
+        const mapped = rows.map(dbRowToBooking);
+        const local = getBookings();
+        const byId = new Map(local.map((b) => [b.id, b] as const));
+        for (const r of mapped) byId.set(r.id, r);
+        const merged = [...byId.values()].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+        window.localStorage.setItem("flex.bookings", JSON.stringify(merged));
+        window.dispatchEvent(new Event("flex:update"));
+      } catch {
+        /* ignore offline errors */
+      }
+    };
+
+    void syncCloud();
+
+    const channel = supabase
+      .channel(`bookings-live-${userId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bookings" },
+        (payload) => {
+          const row = payload.new as DbBookingRow | undefined;
+          if (!row?.id) return;
+          void syncCloud();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(channel);
+    };
+  }, [userId]);
 
   useEffect(() => {
     const snapshot = (list: Booking[]) => new Map(list.map((b) => [b.id, b.status]));
-
     if (!seen.current) seen.current = snapshot(getBookings());
 
     const check = () => {

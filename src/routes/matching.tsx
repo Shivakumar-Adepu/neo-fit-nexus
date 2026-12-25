@@ -1,17 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Loader2, MapPin, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { Check, Loader2, MapPin, Search, Star, X } from "lucide-react";
 import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
 import { SyncBadge } from "@/components/flex/sync-badge";
-import { DEFAULT_DEST } from "@/lib/dispatch";
-import {
-  DEFAULT_FILTERS,
-  filterTrainers,
-  useNearbyTrainers,
-  type SortKey,
-  type TrainerFilters,
-} from "@/lib/nearby";
+import { DEFAULT_DEST, haversineKm, offsetKm } from "@/lib/dispatch";
+import { trainerPhoto, trainerSpeciality, useActiveTrainers } from "@/lib/trainers";
+import type { NearbyTrainer } from "@/lib/nearby";
 import { haptic } from "@/lib/haptics";
 import type { Draft } from "./doorstep";
 
@@ -24,10 +19,10 @@ export const Route = createFileRoute("/matching")({
       {
         name: "description",
         content:
-          "Search certified Flex trainers around your address on a live map, sorted by fastest arrival, nearest distance or rating.",
+          "Browse real active Flex trainers who have joined and are available right now.",
       },
       { property: "og:title", content: "Trainers Near You — Flex" },
-      { property: "og:description", content: "Live map of available doorstep trainers near you." },
+      { property: "og:description", content: "Live map of available doorstep trainers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -35,37 +30,45 @@ export const Route = createFileRoute("/matching")({
   component: Matching,
 });
 
-const SORTS: { id: SortKey; label: string }[] = [
-  { id: "eta", label: "Fastest ETA" },
-  { id: "distance", label: "Nearest" },
-  { id: "rating", label: "Top rated" },
-];
-
-const RADII = [2, 3, 5];
-
 function Matching() {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [filters, setFilters] = useState<TrainerFilters>(DEFAULT_FILTERS);
   const [query, setQuery] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
+  const { trainers: liveTrainers, loading } = useActiveTrainers();
 
   useEffect(() => {
     const raw = window.sessionStorage.getItem("flex.draft");
     if (raw) setDraft(JSON.parse(raw) as Draft);
   }, []);
 
-  // Debounced search keeps typing smooth while the map re-clusters.
-  useEffect(() => {
-    const t = window.setTimeout(() => setFilters((f) => ({ ...f, query })), 220);
-    return () => window.clearTimeout(t);
-  }, [query]);
-
   const dest = DEFAULT_DEST;
-  const all = useNearbyTrainers(dest);
-  const trainers = useMemo(() => filterTrainers(all, filters), [all, filters]);
+
+  const trainers: NearbyTrainer[] = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return liveTrainers
+      .map((t, i) => {
+        const pos =
+          t.lat != null && t.lng != null
+            ? { lat: t.lat, lng: t.lng }
+            : offsetKm(dest, 0.8 + i * 0.5, 0.6 + i * 0.4);
+        const km = haversineKm(pos, dest);
+        return {
+          id: t.id,
+          baseId: t.id,
+          name: t.name,
+          photo: trainerPhoto(t),
+          rating: Number(t.rating),
+          speciality: trainerSpeciality(t),
+          pos,
+          km,
+          minutes: Math.max(2, Math.round((km / 22) * 60)),
+          available: t.is_available,
+        };
+      })
+      .filter((t) => !q || `${t.name} ${t.speciality}`.toLowerCase().includes(q));
+  }, [liveTrainers, query, dest]);
 
   useEffect(() => {
     if (!trainers.length) return;
@@ -81,11 +84,6 @@ function Matching() {
     haptic(10);
     setActiveId(id);
   }, []);
-
-  const patch = (p: Partial<TrainerFilters>) => {
-    haptic(8);
-    setFilters((f) => ({ ...f, ...p }));
-  };
 
   return (
     <main className="relative min-h-dvh">
@@ -110,7 +108,9 @@ function Matching() {
         </span>
         <div className="min-w-0">
           <p className="text-[10px] font-bold tracking-[0.2em] text-crimson uppercase">
-            {trainers.length} trainer{trainers.length === 1 ? "" : "s"} nearby
+            {loading
+              ? "Loading..."
+              : `${trainers.length} active trainer${trainers.length === 1 ? "" : "s"}`}
           </p>
           <h1 className="truncate font-display text-xl uppercase">
             Near {draft?.address.area ?? "you"}
@@ -119,7 +119,7 @@ function Matching() {
         <SyncBadge className="ml-auto shrink-0" />
       </header>
 
-      <div className="relative z-10 mx-4 mt-3 space-y-2">
+      <div className="relative z-10 mx-4 mt-3">
         <div className="flex items-center gap-2 rounded-2xl glass-strong px-3 py-2">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
@@ -127,7 +127,7 @@ function Matching() {
             name="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search trainer or speciality"
+            placeholder="Search active trainer or speciality"
             aria-label="Search trainers"
             className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
@@ -136,92 +136,18 @@ function Matching() {
               <X className="size-4 text-muted-foreground" />
             </button>
           )}
-          <button
-            type="button"
-            aria-label="Toggle filters"
-            onClick={() => {
-              haptic(8);
-              setShowFilters((v) => !v);
-            }}
-            className={`tap rounded-xl px-2 py-1 ${showFilters ? "grad-red text-primary-foreground" : ""}`}
-          >
-            <SlidersHorizontal className="size-4" />
-          </button>
         </div>
-
-        <AnimatePresence initial={false}>
-          {showFilters && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="flex flex-wrap gap-2 pb-1">
-                {SORTS.map((s) => (
-                  <FilterChip
-                    key={s.id}
-                    on={filters.sort === s.id}
-                    onClick={() => patch({ sort: s.id })}
-                  >
-                    {s.label}
-                  </FilterChip>
-                ))}
-                <FilterChip
-                  on={filters.onlyAvailable}
-                  onClick={() => patch({ onlyAvailable: !filters.onlyAvailable })}
-                >
-                  Available now
-                </FilterChip>
-                {RADII.map((r) => (
-                  <FilterChip
-                    key={r}
-                    on={filters.maxKm === r}
-                    onClick={() => patch({ maxKm: filters.maxKm === r ? null : r })}
-                  >
-                    Within {r} km
-                  </FilterChip>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
 
-      <div className="relative z-10 mt-[30vh] px-5 pb-10">
-        <div className="mb-4 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {trainers.slice(0, 12).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => select(t.id)}
-              className={`tap flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-left ${
-                activeId === t.id ? "grad-red text-primary-foreground" : "glass-strong"
-              }`}
-            >
-              <img
-                src={t.photo}
-                alt={t.name}
-                loading="lazy"
-                width={80}
-                height={80}
-                className="size-9 rounded-xl object-cover"
-              />
-              <span className="text-xs leading-tight font-bold uppercase">
-                {t.name}
-                <br />
-                <span className="text-[10px] opacity-80">
-                  {t.minutes} min · {t.km.toFixed(1)} km
-                </span>
-              </span>
-            </button>
-          ))}
-          {trainers.length === 0 && (
-            <p className="rounded-2xl glass-strong px-4 py-3 text-sm text-muted-foreground">
-              No trainers match these filters — widen the distance or clear the search.
+      <div className="relative z-10 mt-[32vh] px-5 pb-10">
+        {!loading && trainers.length === 0 && (
+          <GlassCard className="text-center">
+            <p className="font-display text-xl uppercase">No active trainers found</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Only real trainers who join and turn on availability appear here.
             </p>
-          )}
-        </div>
+          </GlassCard>
+        )}
 
         <AnimatePresence mode="wait">
           {active && (
@@ -257,9 +183,9 @@ function Matching() {
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Chip tone={active.available ? "red" : undefined}>
+                  <Chip tone="green">
                     <MapPin className="mr-1 inline size-3" />
-                    {active.available ? "Available now" : "Finishing a session"}
+                    Available now
                   </Chip>
                   <Chip>Verified</Chip>
                 </div>
@@ -282,51 +208,32 @@ function Matching() {
             </FlexButton>
           </motion.div>
         ) : (
-          <FlexButton
-            className="mt-5 animate-glowpulse"
-            disabled={!active}
-            onClick={() => {
-              haptic(16);
-              if (active) {
+          active && (
+            <FlexButton
+              className="mt-5 animate-glowpulse"
+              onClick={() => {
+                haptic(16);
                 const raw = window.sessionStorage.getItem("flex.draft");
                 if (raw) {
-                  const nextDraft = { ...(JSON.parse(raw) as Draft), trainerId: active.baseId };
+                  const nextDraft = {
+                    ...(JSON.parse(raw) as Draft),
+                    trainerId: active.baseId,
+                    trainerRecordId: active.baseId,
+                    trainerName: active.name,
+                  };
                   window.sessionStorage.setItem("flex.draft", JSON.stringify(nextDraft));
                   setDraft(nextDraft);
                 } else {
                   window.sessionStorage.setItem("flex.preselectedTrainer", active.baseId);
                 }
-              }
-              setAccepted(true);
-            }}
-          >
-            <Check className="size-4" /> Choose {active?.name ?? "trainer"}
-          </FlexButton>
+                setAccepted(true);
+              }}
+            >
+              <Check className="size-4" /> Choose {active.name}
+            </FlexButton>
+          )
         )}
       </div>
     </main>
-  );
-}
-
-function FilterChip({
-  on,
-  onClick,
-  children,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`tap rounded-full px-3 py-1.5 text-xs font-bold uppercase ${
-        on ? "grad-red text-primary-foreground" : "glass-strong text-muted-foreground"
-      }`}
-    >
-      {children}
-    </button>
   );
 }

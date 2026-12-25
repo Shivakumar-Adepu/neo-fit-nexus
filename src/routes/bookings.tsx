@@ -20,7 +20,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TRAINER_MAP, WORKOUT_MAP, DURATIONS } from "@/lib/flex-data";
+import { WORKOUT_MAP, DURATIONS } from "@/lib/flex-data";
+import { trainerPhoto, trainerSpeciality, useActiveTrainers } from "@/lib/trainers";
 import { inr, useFlex, type Booking } from "@/lib/flex-store";
 
 export const Route = createFileRoute("/bookings")({
@@ -43,10 +44,13 @@ export const Route = createFileRoute("/bookings")({
 
 function Bookings() {
   const { hydrated, bookings } = useFlex();
+  const { trainers: liveTrainers } = useActiveTrainers();
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Booking | null>(null);
   const trackable = (s: Booking["status"]) =>
     s === "Pending" || s === "Accepted" || s === "EnRoute" || s === "Arrived";
+  const findTrainer = (b: Booking) =>
+    liveTrainers.find((t) => t.id === (b.trainerRecordId ?? b.trainerId));
 
   return (
     <>
@@ -81,7 +85,8 @@ function Bookings() {
           <div className="relative space-y-4 pl-6">
             <div className="absolute top-2 bottom-2 left-[7px] w-px bg-gradient-to-b from-primary via-primary/30 to-transparent" />
             {bookings.map((b, i) => {
-              const trainer = TRAINER_MAP[b.trainerId];
+              const trainer = findTrainer(b);
+              const tName = trainer?.name ?? b.trainerName ?? "Assigned Trainer";
               const workout = WORKOUT_MAP[b.workoutId];
               const duration = DURATIONS.find((d) => d.id === b.durationId);
               return (
@@ -96,8 +101,8 @@ function Bookings() {
                   <GlassCard whileHover={{ y: -4 }}>
                     <div className="flex items-start gap-3">
                       <img
-                        src={trainer?.photo}
-                        alt={trainer?.name}
+                        src={trainerPhoto(trainer)}
+                        alt={tName}
                         loading="lazy"
                         width={512}
                         height={512}
@@ -119,7 +124,7 @@ function Bookings() {
                           </Chip>
                         </div>
                         <p className="truncate text-sm text-muted-foreground">
-                          {trainer?.name} · {duration?.label}
+                          {tName} · {duration?.label}
                         </p>
                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                           <CalendarClock className="size-3.5 shrink-0" />
@@ -168,7 +173,7 @@ function Bookings() {
                     </div>
                     <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
                       <Star className="size-3.5 fill-crimson text-crimson" />
-                      {trainer?.rating} · {trainer?.speciality}
+                      {trainer ? `${Number(trainer.rating).toFixed(1)} · ${trainerSpeciality(trainer)}` : "Verified Trainer"}
                     </p>
                   </GlassCard>
                 </motion.div>
@@ -180,7 +185,7 @@ function Bookings() {
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="max-w-[22rem] rounded-3xl">
           {selected && (() => {
-            const tr = TRAINER_MAP[selected.trainerId];
+            const tr = findTrainer(selected);
             const wk = WORKOUT_MAP[selected.workoutId];
             const dur = DURATIONS.find((d) => d.id === selected.durationId);
             const landmark = selected.address.landmark?.replace(/^near\s+/i, "").trim();
@@ -191,7 +196,7 @@ function Bookings() {
                     {wk?.name ?? selected.workoutId}
                   </DialogTitle>
                   <DialogDescription>
-                    {tr?.name ?? selected.trainerId} · {dur?.label ?? selected.durationId}
+                    {tr?.name ?? selected.trainerName ?? "Assigned Trainer"} · {dur?.label ?? selected.durationId}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="divide-y divide-border/60 text-sm">

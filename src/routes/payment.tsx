@@ -4,21 +4,22 @@ import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { ArrowLeft, Check, Copy, Loader2, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
+import { Chip, Field, FlexButton, FlexInput, GlassCard } from "@/components/flex/ui";
 import { addBooking, inr } from "@/lib/flex-store";
+import { useSession } from "@/lib/auth";
+import { createCloudBooking } from "@/lib/bookings-db";
 import { haptic } from "@/lib/haptics";
 import type { Draft } from "./doorstep";
-import { TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
-import { searchAddress } from "@/lib/geocode";
+import { WORKOUT_MAP } from "@/lib/flex-data";
 import {
   DEFAULT_DEST,
   UPI_APPS,
   UPI_ID,
-  pushBookingToCloud,
   upiAppUri,
   upiUri,
   type LatLng,
 } from "@/lib/dispatch";
+import { searchAddress } from "@/lib/geocode";
 
 export const Route = createFileRoute("/payment")({
   head: () => ({
@@ -40,10 +41,12 @@ export const Route = createFileRoute("/payment")({
 
 function Payment() {
   const navigate = useNavigate();
+  const { session } = useSession();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [qr, setQr] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [dest, setDest] = useState<LatLng>(DEFAULT_DEST);
+  const [utr, setUtr] = useState("");
 
   const ref = useMemo(() => `FLX${Date.now().toString().slice(-9)}`, []);
   const note = draft ? `Flex ${WORKOUT_MAP[draft.workoutId]?.name ?? "session"}` : "Flex session";
@@ -88,38 +91,70 @@ function Payment() {
     haptic();
     window.location.href = uri;
     toast.info(`Opening ${name}...`, {
-      description: "Complete the payment, then return and tap Payment Done.",
+      description: "Complete the payment, enter your UTR below (optional), then tap Payment Done.",
     });
   }
 
-  function confirm() {
+  async function confirm() {
     if (!draft || submitting) return;
     setSubmitting(true);
     haptic();
     const id = `flx-${Date.now()}`;
+    const paymentRef = utr.trim() || ref;
     const booking = {
       ...draft,
       id,
       status: "Pending" as const,
       createdAt: new Date().toISOString(),
-      paymentRef: ref,
+      paymentRef,
       paymentMethod: "UPI",
       dest,
     };
+
+    if (session?.accountId) {
+      try {
+        await createCloudBooking({
+          id,
+          traineeId: session.accountId,
+          trainerRecordId: draft.trainerRecordId ?? draft.trainerId ?? null,
+          trainerUserId: draft.trainerUserId ?? null,
+          trainerName: draft.trainerName,
+          trainerPhone: draft.trainerPhone,
+          mode: draft.mode,
+          workoutId: draft.workoutId,
+          durationId: draft.durationId,
+          participants: draft.participants,
+          date: draft.date,
+          time: draft.time,
+          address: draft.address,
+          total: draft.total,
+          paymentRef,
+          paymentMethod: "UPI",
+          dest,
+        });
+      } catch (err) {
+        setSubmitting(false);
+        toast.error(
+          err instanceof Error ? err.message : "Could not save booking to database. Try again.",
+        );
+        return;
+      }
+    } else {
+      toast.info("Booking saved on this device", {
+        description: "Sign in to sync bookings live with trainers across devices.",
+      });
+    }
+
     addBooking(booking);
-    // Broadcast to the live dispatch board so trainers on other devices see it.
-    pushBookingToCloud(booking);
     window.sessionStorage.removeItem("flex.draft");
-    setTimeout(() => {
-      toast.success("Payment received · receipt generated");
-      navigate({ to: "/receipt/$bookingId", params: { bookingId: id } });
-    }, 1100);
+    toast.success("Booking confirmed · receipt generated");
+    navigate({ to: "/receipt/$bookingId", params: { bookingId: id } });
   }
 
   if (!draft) return null;
 
   return (
-    <main className="flex min-h-dvh flex-col px-5 pt-6 pb-32">
+    <main className="flex min-h-dvh flex-col px-5 pt-6 pb-36">
       <header className="mb-5 flex items-center gap-3">
         <button
           onClick={() => navigate({ to: "/doorstep" })}
@@ -146,8 +181,8 @@ function Payment() {
           {inr(draft.total)}
         </motion.p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {WORKOUT_MAP[draft.workoutId]?.name} · {TRAINER_MAP[draft.trainerId]?.name} ·{" "}
-          {draft.date} {draft.time}
+          {WORKOUT_MAP[draft.workoutId]?.name} · {draft.trainerName ?? "Trainer"} · {draft.date}{" "}
+          {draft.time}
         </p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <Chip tone="red">Ref {ref}</Chip>
@@ -222,6 +257,16 @@ function Payment() {
           >
             <Copy className="size-3.5 text-crimson" /> {UPI_ID}
           </button>
+          <div className="mt-4 w-full">
+            <Field label="UPI UTR / Ref (optional)" hint="Paste the 12-digit UTR from your payment app">
+              <FlexInput
+                value={utr}
+                onChange={(e) => setUtr(e.target.value)}
+                placeholder={`Default: ${ref}`}
+                className="h-12"
+              />
+            </Field>
+          </div>
           <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="size-4 text-success" /> Amount is locked to this booking
           </p>
@@ -234,12 +279,12 @@ function Payment() {
             {submitting ? (
               <motion.div key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <FlexButton disabled>
-                  <Loader2 className="size-4 animate-spin" /> Verifying payment...
+                  <Loader2 className="size-4 animate-spin" /> Confirming booking...
                 </FlexButton>
               </motion.div>
             ) : (
               <motion.div key="c" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <FlexButton className="animate-glowpulse" onClick={confirm}>
+                <FlexButton className="animate-glowpulse" onClick={() => void confirm()}>
                   <Check className="size-4" /> Payment Done
                 </FlexButton>
               </motion.div>

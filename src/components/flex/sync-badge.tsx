@@ -1,66 +1,40 @@
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { CloudOff, RefreshCw, Wifi } from "lucide-react";
+import { CloudOff, Wifi } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { retryNow, useSyncState } from "@/lib/sync";
 import { useHydrated } from "@/lib/flex-store";
-import { haptic } from "@/lib/haptics";
 
-/**
- * Offline / online indicator. Shows what is still waiting to reach the cloud
- * and lets the user force a retry — everything queued is sent automatically
- * the moment the connection returns.
- */
+/** Realtime connectivity indicator (Supabase Realtime). */
 export function SyncBadge({ className }: { className?: string }) {
   const hydrated = useHydrated();
-  const raw = useSyncState();
-  const online = hydrated ? raw.online : true;
-  const pending = hydrated ? raw.pending : 0;
-  const syncing = hydrated ? raw.syncing : false;
-  const lastError = hydrated ? raw.lastError : null;
-  const configMissing = hydrated ? raw.configMissing : false;
-  const stuck = !configMissing && (!online || pending > 0 || !!lastError);
+  const [online, setOnline] = useState(true);
+
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
+  const isLive = !hydrated || online;
 
   return (
-    <motion.button
-      type="button"
+    <motion.span
       layout
-      onClick={() => {
-        haptic(10);
-        retryNow();
-      }}
-      aria-label={
-        configMissing
-          ? "Running in local mode without cloud sync"
-          : stuck
-            ? "Retry syncing now"
-            : "Everything is synced"
-      }
+      aria-label={isLive ? "Connected to live Realtime updates" : "You are offline"}
       className={cn(
-        "tap inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-bold tracking-[0.14em] uppercase",
-        configMissing
-          ? "bg-white/10 text-muted-foreground"
-          : stuck
-            ? "bg-primary/15 text-crimson"
-            : "bg-success/15 text-success",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-bold tracking-[0.14em] uppercase",
+        isLive ? "bg-success/15 text-success" : "bg-primary/15 text-crimson",
         className,
       )}
     >
-      {!online ? (
-        <CloudOff className="size-3.5" />
-      ) : configMissing ? (
-        <Wifi className="size-3.5" />
-      ) : stuck ? (
-        <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} />
-      ) : (
-        <Wifi className="size-3.5" />
-      )}
-      {!online
-        ? `Offline${pending ? ` · ${pending} queued` : ""}`
-        : configMissing
-          ? "Local"
-          : pending
-            ? `Syncing ${pending}`
-            : "Live"}
-    </motion.button>
+      {isLive ? <Wifi className="size-3.5" /> : <CloudOff className="size-3.5" />}
+      {isLive ? "Live" : "Offline"}
+    </motion.span>
   );
 }

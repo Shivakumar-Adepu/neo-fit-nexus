@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { Chip, FlexButton, GlassCard } from "@/components/flex/ui";
 import { getBookings, inr, type Booking } from "@/lib/flex-store";
 import { haptic } from "@/lib/haptics";
-import { DURATIONS, TRAINER_MAP, WORKOUT_MAP } from "@/lib/flex-data";
+import { DURATIONS, WORKOUT_MAP } from "@/lib/flex-data";
+import { useActiveTrainers } from "@/lib/trainers";
 import { UPI_ID, UPI_PAYEE } from "@/lib/dispatch";
 
 export const Route = createFileRoute("/receipt/$bookingId")({
@@ -41,6 +42,7 @@ function Receipt() {
   const { bookingId } = useParams({ from: "/receipt/$bookingId" });
   const [booking, setBooking] = useState<Booking | null>(null);
   const [missing, setMissing] = useState(false);
+  const { trainers: liveTrainers } = useActiveTrainers();
 
   useEffect(() => {
     const found = getBookings().find((b) => b.id === bookingId) ?? null;
@@ -63,7 +65,8 @@ function Receipt() {
   if (!booking) return null;
 
   const workout = WORKOUT_MAP[booking.workoutId];
-  const trainer = TRAINER_MAP[booking.trainerId];
+  const trainer = liveTrainers.find((t) => t.id === (booking.trainerRecordId ?? booking.trainerId));
+  const trainerName = trainer?.name ?? booking.trainerName ?? "Assigned Trainer";
   const duration = DURATIONS.find((d) => d.id === booking.durationId);
   const txn = booking.paymentRef ?? "—";
   const paidAt = new Date(booking.createdAt);
@@ -77,7 +80,7 @@ function Receipt() {
 
   const share = async () => {
     haptic();
-    const text = `Flex booking receipt\nAmount: ${inr(booking.total)}\nUPI Txn ID: ${txn}\nSession: ${workout?.name ?? "Session"} with ${trainer?.name ?? "trainer"}\nWhen: ${booking.date} at ${booking.time}`;
+    const text = `Flex booking receipt\nAmount: ${inr(booking.total)}\nUPI Txn ID: ${txn}\nSession: ${workout?.name ?? "Session"} with ${trainerName}\nWhen: ${booking.date} at ${booking.time}`;
     try {
       if (navigator.share) await navigator.share({ title: "Flex receipt", text });
       else {
@@ -166,7 +169,7 @@ function Receipt() {
         <GlassCard className="divide-y divide-white/5 py-1">
           <Row label="Booking ID" value={booking.id} />
           <Row label="Session" value={workout?.name ?? booking.workoutId} />
-          <Row label="Trainer" value={trainer?.name ?? booking.trainerId} />
+          <Row label="Trainer" value={trainerName} />
           <Row label="Duration" value={duration?.label ?? booking.durationId} />
           <Row label="Participants" value={`${booking.participants}`} />
           <Row label="Mode" value={booking.mode === "now" ? "Instant" : "Scheduled"} />

@@ -103,24 +103,19 @@ export function getBooking(id: string): Booking | null {
 }
 
 export function acceptBooking(id: string) {
-  const next = updateBooking(id, { status: "Accepted", acceptedAt: new Date().toISOString() });
-  enqueue("accept", { id }, `accept:${id}`);
-  return next;
+  return updateBooking(id, { status: "Accepted", acceptedAt: new Date().toISOString() });
 }
 
-/** Moves a booking along the live timeline and syncs it (offline-safe). */
+/** Moves a booking along the live timeline locally (cloud sync handled via bookings-db). */
 export function setBookingStage(id: string, status: BookingStatus) {
   const current = getBooking(id);
   if (!current || current.status === status) return current;
-  const next = updateBooking(id, { status });
-  enqueue("status", { id, status }, `status:${id}`);
-  return next;
+  return updateBooking(id, { status });
 }
 
 export function publishTrainerFeed(feed: TrainerFeed) {
   window.localStorage.setItem(FEED_KEY(feed.bookingId), JSON.stringify(feed));
   emit("feed");
-  enqueue("feed", feed, `feed:${feed.bookingId}`);
 }
 
 export function readTrainerFeed(bookingId: string): TrainerFeed | null {
@@ -139,8 +134,8 @@ export function readTrainerFeed(bookingId: string): TrainerFeed | null {
  * Publish a freshly paid booking to the shared cloud board so a trainer on a
  * *different* phone is alerted, not just another tab of the same browser.
  */
-export function pushBookingToCloud(booking: Booking) {
-  enqueue("create", booking, `create:${booking.id}`);
+export function pushBookingToCloud(_booking: Booking) {
+  // Handled directly via RLS-protected Supabase inserts in src/lib/bookings-db.ts
 }
 
 /**

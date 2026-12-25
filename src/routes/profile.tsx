@@ -184,9 +184,10 @@ function Profile() {
           <FlexButton
             variant="ghost"
             onClick={() => {
-              signOut();
-              toast.success("Logged out of Flex.");
-              navigate({ to: "/welcome" });
+              void signOut().then(() => {
+                toast.success("Logged out of Flex.");
+                navigate({ to: "/welcome" });
+              });
             }}
           >
             <LogOut className="size-4" /> Logout

@@ -31,14 +31,14 @@ function Login() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  function submit(e?: React.FormEvent) {
+  async function submit(e?: React.FormEvent) {
     e?.preventDefault();
     if (!email.trim() || !password) {
       toast.error("Enter your email and password.");
       return;
     }
     setBusy(true);
-    const res = signIn(email, password);
+    const res = await signIn(email, password);
     setBusy(false);
     if (!res.ok) {
       haptic(HAPTIC.tap);
