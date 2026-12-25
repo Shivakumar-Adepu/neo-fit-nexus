@@ -158,6 +158,19 @@ async function hydrateFromSupabaseUser(userId: string, email?: string | null): P
   return session;
 }
 
+function friendlyAuthError(message: string): string {
+  if (/failed to fetch|networkerror|load failed/i.test(message)) {
+    return "Cannot reach the authentication server right now. Check your internet connection and try again.";
+  }
+  if (/invalid login credentials/i.test(message)) {
+    return "Invalid email or password. Double-check and try again.";
+  }
+  if (/email not confirmed/i.test(message)) {
+    return "Please confirm your email address from the inbox link before logging in.";
+  }
+  return message;
+}
+
 /** Real Supabase Auth sign-up. Trainers automatically appear live & available. */
 export async function signUp(input: {
   role: Role;
@@ -178,7 +191,7 @@ export async function signUp(input: {
     email,
     password: input.password,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: friendlyAuthError(error.message) };
   if (!data.user) return { ok: false, error: "Could not create account. Try again." };
 
   const pending: PendingProfile = {
@@ -246,7 +259,7 @@ export async function signIn(
     email: cleanEmail,
     password,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: friendlyAuthError(error.message) };
   if (!data.user) return { ok: false, error: "Could not log in. Try again." };
 
   const session = await hydrateFromSupabaseUser(data.user.id, data.user.email);
