@@ -42,7 +42,6 @@ import { clipRate, holdProfile } from "@/lib/clip-tempo";
 import { SMOOTHING, useSmoothing } from "@/lib/smoothing";
 
 import { useClipHealth } from "@/hooks/use-clip-health";
-import { MuscleOverlay } from "@/components/flex/muscle-overlay";
 
 import { BADGES, rankFor, type HeroExercise } from "@/lib/heroes";
 import {
@@ -837,12 +836,6 @@ function Session() {
       </AnimatePresence>
 
 
-      {/* Targeted muscle map for strength work — hidden in focus mode */}
-      {!isPreview && chrome && exercise.muscles && exercise.muscles.length > 0 && (
-        <MuscleOverlay muscles={exercise.muscles} reduced={reduced} />
-      )}
-
-
       {!isPreview && (
         <motion.div
           animate={{ opacity: chrome ? 1 : 0 }}
@@ -862,29 +855,16 @@ function Session() {
             </motion.div>
           </AnimatePresence>
 
-          <div className="absolute right-5 bottom-32 left-5">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={exercise.name}
-                initial={{ opacity: 0, y: reduced ? 0 : 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: reduced ? 0 : -16 }}
-                className="mb-3 flex items-end justify-between gap-4"
-              >
-                <div className="min-w-0">
-                  <h2 className="font-display text-3xl leading-none uppercase">{exercise.name}</h2>
-                  <p className="mt-1 truncate text-xs text-muted-foreground">{exercise.cue}</p>
-                </div>
-                <span className="font-display text-4xl leading-none tabular-nums text-crimson">
-                  {Math.max(0, exercise.seconds - elapsed)}
-                </span>
-              </motion.div>
-            </AnimatePresence>
-
+          <div className="absolute right-5 bottom-28 left-5">
+            <div className="mb-2 flex items-center justify-between gap-4">
+              <p className="text-[10px] tracking-widest text-muted-foreground uppercase">
+                {index + 1}/{exercises.length} · {kcal} kcal
+              </p>
+              <span className="font-display text-3xl leading-none tabular-nums text-crimson">
+                {Math.max(0, exercise.seconds - elapsed)}
+              </span>
+            </div>
             <ProgressBar value={(done / totalSeconds) * 100} />
-            <p className="mt-2 text-[10px] tracking-widest text-muted-foreground uppercase">
-              {index + 1}/{exercises.length} · {kcal} kcal
-            </p>
           </div>
         </motion.div>
       )}
@@ -962,17 +942,17 @@ function Session() {
       <motion.div
         animate={{ opacity: !isPreview && !chrome ? 1 : 0 }}
         transition={{ duration: 0.28 }}
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-6 pb-7"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-6 pb-6"
       >
-        <div className="flex items-end justify-between gap-4">
-          <p className="font-display text-lg leading-none uppercase opacity-80">
-            {exercise.name}
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-[10px] tracking-widest text-muted-foreground uppercase">
+            {index + 1}/{exercises.length} · {kcal} kcal
           </p>
-          <p className="font-display text-4xl leading-none tabular-nums text-crimson">
+          <p className="font-display text-3xl leading-none tabular-nums text-crimson">
             {Math.max(0, exercise.seconds - elapsed)}
           </p>
         </div>
-        <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-white/10">
+        <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-white/10">
           <div
             className="grad-red h-full rounded-full"
             style={{ width: `${(done / totalSeconds) * 100}%` }}

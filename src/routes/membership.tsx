@@ -63,8 +63,8 @@ function MembershipPage() {
           <InfinityIcon className="size-5 text-crimson" /> No per-workout price
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Online training is membership-based only. One plan unlocks all five workout types, all
-          four trainer avatars and unlimited sessions.
+          Online training is membership-based only. One plan unlocks Bed &amp; Strength workouts,
+          all four trainer avatars and unlimited sessions.
         </p>
       </div>
 

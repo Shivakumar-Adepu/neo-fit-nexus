@@ -35,12 +35,12 @@ export const Route = createFileRoute("/online")({
       {
         name: "description",
         content:
-          "Pick a workout type, a duration and one of four AI trainer avatars. Bed, Morning Ritual, Yoga, Dance and Strength — unlimited with a Flex membership.",
+          "Pick a workout type, a duration and one of four AI trainer avatars. Bed Workout and Strength Workout — unlimited with a Flex membership.",
       },
       { property: "og:title", content: "Online Training — AI Trainer Avatars | Flex" },
       {
         property: "og:description",
-        content: "Five workout types, four trainer avatars, voice-controlled sessions.",
+        content: "Bed Workout and Strength Workout with four trainer avatars and voice-controlled sessions.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

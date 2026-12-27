@@ -19,7 +19,7 @@ export const PLANS: Plan[] = [
     price: 300,
     period: "per month",
     days: 30,
-    perks: ["Unlimited online workouts", "All 5 workout types", "All 4 trainer avatars"],
+    perks: ["Unlimited online workouts", "Bed & Strength workouts", "All 4 trainer avatars"],
   },
   {
     id: "annual",
