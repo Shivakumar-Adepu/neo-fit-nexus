@@ -126,7 +126,7 @@ export const AVATARS: Avatar[] = [
     power: 94,
     accent: "#ff2d3f",
     aura: "from-[#ff2d3f]/40 via-[#12000a]/30 to-transparent",
-    intro: ["Kai Vector here.", "No armour, no hiding — you can see every rep I make.", "Copy my form, not just my pace.", "Let's move."],
+    intro: ["Let's Genki.", "No armour, no hiding — you can see every rep I make.", "Copy my form, not just my pace.", "Let's move."],
     motivation: ["Control it. Own the rep.", "Form first, speed second.", "Stronger than yesterday.", "Stay with me."],
   },
   {
@@ -144,7 +144,7 @@ export const AVATARS: Avatar[] = [
     power: 92,
     accent: "#ff3355",
     aura: "from-[#ff3355]/38 via-[#1a0010]/30 to-transparent",
-    intro: ["I'm Riya Pulse.", "Watch my body, match my rhythm.", "Every movement is 25 to 30 seconds — you can do that.", "Let's begin."],
+    intro: ["Let's Genki.", "Watch my body, match my rhythm.", "Every movement is 25 to 30 seconds — you can do that.", "Let's begin."],
     motivation: ["Breathe. Control. Repeat.", "That's the rhythm — hold it.", "You've got more in you.", "Beautiful work."],
   },
   {
@@ -162,7 +162,7 @@ export const AVATARS: Avatar[] = [
     power: 84,
     accent: "#ff6b81",
     aura: "from-[#ff6b81]/32 via-[#180008]/35 to-transparent",
-    intro: ["I am Arjun Flow.", "We don't fight the body — we listen to it.", "Follow the shape, follow the breath.", "Let's start together."],
+    intro: ["Let's Genki.", "We don't fight the body — we listen to it.", "Follow the shape, follow the breath.", "Let's start together."],
     motivation: ["Long exhale. Soften the jaw.", "Stillness is strength.", "Exactly where you need to be.", "Let the breath lead."],
   },
   {
@@ -180,7 +180,7 @@ export const AVATARS: Avatar[] = [
     power: 90,
     accent: "#ff1e5a",
     aura: "from-[#ff1e5a]/40 via-[#20000f]/30 to-transparent",
-    intro: ["Mira Nova, ready when you are.", "The beat does half the work — I'll do the rest.", "Big movements, loose shoulders.", "Here we go."],
+    intro: ["Let's Genki.", "The beat does half the work — I'll do the rest.", "Big movements, loose shoulders.", "Here we go."],
     motivation: ["Ride the beat!", "Bigger. Freer.", "You're moving beautifully.", "Keep that energy alive."],
   },
 ];

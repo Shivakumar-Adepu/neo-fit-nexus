@@ -111,6 +111,7 @@ function Session() {
   const [hero, setHero] = useState<Avatar>(AVATARS[0]);
   const [workout, setWorkout] = useState<OnlineType>(ONLINE_TYPES[0]);
   const [mins, setMins] = useState(10);
+  const [missionLoaded, setMissionLoaded] = useState(false);
   const [phase, setPhase] = useState<Phase>("intro");
   const [line, setLine] = useState(0);
   const [index, setIndex] = useState(0);
@@ -206,6 +207,7 @@ function Session() {
     setWorkout(type);
     setHero(AVATAR_INDEX[s.avatarId] ?? AVATARS[0]);
     setMins(s.mins || type.fixed || 30);
+    setMissionLoaded(true);
   }, [navigate]);
 
   // Workout-specific background music (upbeat vs meditative).
@@ -231,12 +233,12 @@ function Session() {
 
   // Cinematic intro, line by line
   useEffect(() => {
-    if (phase !== "intro") return;
+    if (phase !== "intro" || !missionLoaded) return;
     speak(hero.intro[line], voice, false, tone);
     if (line >= hero.intro.length - 1) return;
     const t = setTimeout(() => setLine((l) => l + 1), 2400);
     return () => clearTimeout(t);
-  }, [phase, line, hero, voice, tone]);
+  }, [phase, line, hero, voice, tone, missionLoaded]);
 
   // Holographic pose preview countdown before every exercise
   useEffect(() => {
