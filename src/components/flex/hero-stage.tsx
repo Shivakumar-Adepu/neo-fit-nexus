@@ -1,8 +1,7 @@
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
-import { CLIP_LOOP_SECONDS, CLIP_TRANSITION_SECONDS } from "@/lib/clips";
-import { OVERLOAD_FRAME_MS, SOURCE_FPS, blendCurve, interpolationPlan } from "@/lib/frame-interp";
-import { DEFAULT_SMOOTHING, SMOOTHING, type SmoothingMode } from "@/lib/smoothing";
+import { motion } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CLIP_LOOP_SECONDS } from "@/lib/clips";
+import { DEFAULT_SMOOTHING, type SmoothingMode } from "@/lib/smoothing";
 
 export type StageMode = "loading" | "video" | "fallback";
 
@@ -11,55 +10,38 @@ type Props = {
   clip: string;
   /** Still frame used as poster + fallback while the clip buffers. */
   poster: string;
-  /** Clip of the next exercise, warmed in the background for a seamless switch. */
+  /** Clip of the next exercise, gently warmed with metadata preload. */
   nextClip?: string;
   playing: boolean;
   reduced: boolean;
   alt: string;
-  /**
-   * Playback speed for the demonstration loop. Held poses and controlled reps
-   * play back slower than 1 so the movement reads at a human tempo.
-   */
+  /** Playback speed multiplier (defaults to smooth native 1.0x). */
   rate?: number;
-  /**
-   * How aggressively slow playback is smoothed by frame interpolation.
-   * Comes from the user's Balanced / Ultra smoothing setting.
-   */
+  /** Kept for API compatibility. */
   smoothing?: SmoothingMode;
-  /**
-   * Static movements park in the shape instead of looping straight back up.
-   * `at` is the normalised loop position of the peak, `seconds` the dwell time.
-   */
+  /** Optional static pose hold profile. */
   hold?: { seconds: number; at: number } | null;
   /** Fires when the trainer enters / leaves a held pose. */
   onHoldChange?: (holding: boolean, remaining: number) => void;
-
-
-  /** Skip the video entirely (health check already said the URL is dead). */
+  /** Skip the video entirely. */
   forceFallback?: boolean;
   /** Bump to re-attempt the clip after a failure. */
   retryKey?: number;
   /** Reports whether the hero is animating from video or the poster fallback. */
   onModeChange?: (mode: StageMode) => void;
-  /**
-   * Fires every animation frame with the normalised position inside the current
-   * repetition loop (0 → 1) so voice cues can be pinned to movement phases.
-   * `live` is false while the clip is unavailable and the phase is simulated.
-   */
+  /** Fires every animation frame with normalised loop position (0 → 1). */
   onLoopPhase?: (phase: number, live: boolean) => void;
 };
 
-/** Give a clip this long to produce a decodable frame before we fall back. */
-const DECODE_TIMEOUT_MS = 7000;
+/** Give a clip plenty of time to decode on mobile networks before falling back. */
+const DECODE_TIMEOUT_MS = 15000;
 
 /**
- * Double-buffered video stage. The hero is always on screen: the outgoing clip
- * only fades out once the incoming clip is already playing, so there is never a
- * blank frame, flicker or loading gap between exercises.
+ * Single-decoder looping video stage optimized for smooth mobile playback.
  *
- * If the clip can't be fetched or decoded, the stage degrades gracefully to the
- * exercise poster driven by reduced-motion animation cues, so the workout keeps
- * running instead of freezing on a black screen.
+ * Uses one native <video> element with guaranteed DOM muted/playsInline flags,
+ * native 1.0x playback for crisp frame pacing, cache-safe readiness detection,
+ * and automatic playback recovery on loop/tab-focus/exercise switches.
  */
 export function HeroStage({
   clip,
@@ -69,18 +51,15 @@ export function HeroStage({
   reduced,
   alt,
   rate = 1,
-  smoothing = DEFAULT_SMOOTHING,
+  smoothing: _smoothing = DEFAULT_SMOOTHING,
   hold = null,
   onHoldChange,
-
   forceFallback,
   retryKey = 0,
   onModeChange,
   onLoopPhase,
 }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const ghostRef = useRef<HTMLVideoElement | null>(null);
-  const [interpOn, setInterpOn] = useState(false);
   const phaseCb = useRef(onLoopPhase);
   phaseCb.current = onLoopPhase;
   const modeCb = useRef(onModeChange);
@@ -88,128 +67,88 @@ export function HeroStage({
   const holdCb = useRef(onHoldChange);
   holdCb.current = onHoldChange;
 
-
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const useFallback = Boolean(forceFallback) || failed;
   const mode: StageMode = useFallback ? "fallback" : ready ? "video" : "loading";
 
-  useEffect(() => {
-    setReady(false);
-    setFailed(false);
-  }, [clip, retryKey]);
+  const ensureMutedAndPlay = useCallback(
+    (el: HTMLVideoElement | null, shouldPlay: boolean) => {
+      if (!el) return;
+      // Set DOM properties directly so mobile Chrome/Safari always allow autoplay.
+      el.muted = true;
+      el.defaultMuted = true;
+      el.playsInline = true;
+      el.loop = true;
+      const safeRate = Math.min(2, Math.max(0.5, rate));
+      if (Math.abs(el.playbackRate - safeRate) > 0.01) {
+        el.playbackRate = safeRate;
+      }
+      if (shouldPlay) {
+        const p = el.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            // Browser may delay autoplay until interaction; keep retrying cleanly on next event.
+          });
+        }
+      } else {
+        el.pause();
+      }
+    },
+    [rate],
+  );
 
-  // Keep native playback clean: a second seeked <video> layer causes
-  // buffering, decoder stalls, and ghost frames on real H.264 MP4 loops.
+  // Reset state cleanly on clip change or explicit retry, and detect already-cached clips.
   useEffect(() => {
-    setInterpOn(false);
-  }, [smoothing, clip, retryKey]);
+    setFailed(false);
+    const v = videoRef.current;
+    if (v && v.currentSrc.endsWith(clip) && v.readyState >= 2) {
+      setReady(true);
+      ensureMutedAndPlay(v, playing);
+    } else {
+      setReady(false);
+    }
+  }, [clip, retryKey, ensureMutedAndPlay, playing]);
 
   useEffect(() => {
     modeCb.current?.(mode);
   }, [mode]);
 
-  // Nothing decodable after a grace period → degrade to poster cues.
+  // Safety timeout: only fail if the video is genuinely stuck and not actively loading.
   useEffect(() => {
     if (ready || useFallback) return;
-    const t = window.setTimeout(() => setFailed(true), DECODE_TIMEOUT_MS);
+    const check = () => {
+      const v = videoRef.current;
+      if (v && v.readyState >= 2) {
+        setReady(true);
+        return;
+      }
+      setFailed(true);
+    };
+    const t = window.setTimeout(check, DECODE_TIMEOUT_MS);
     return () => window.clearTimeout(t);
   }, [ready, useFallback, clip, retryKey]);
 
+  // Keep play/pause & mute state strictly in sync.
   useEffect(() => {
     const v = videoRef.current;
     if (!v || useFallback) return;
-    if (playing) void v.play().catch(() => undefined);
-    else v.pause();
-  }, [playing, clip, ready, useFallback]);
+    ensureMutedAndPlay(v, playing);
+  }, [playing, clip, ready, useFallback, retryKey, ensureMutedAndPlay]);
 
-  // Human tempo: hold-style poses and controlled reps are slowed down so the
-  // trainer never snaps out of a position faster than a real body could.
-  // Floor at 0.5 — below that browsers show visibly repeated frames and the
-  // demonstration reads as a stuttering, stuck video rather than slow motion.
+  // Recover playback automatically when returning to the tab.
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    const safe = Math.min(4, Math.max(0.5, rate));
-    v.playbackRate = safe;
-    v.defaultPlaybackRate = safe;
-  }, [rate, clip, ready, retryKey, useFallback]);
-
-  // ---------------------------------------------------------------------
-  // Adaptive frame interpolation.
-  // At slow tempos the browser repeats source frames, which reads as a stuck
-  // video. A second, seeked layer renders the *next* source frame and is
-  // cross-dissolved over the current one in proportion to the sub-frame
-  // position of the playhead, producing in-between images instead of
-  // duplicates. It disables itself if the device starts dropping frames.
-  // ---------------------------------------------------------------------
-  useEffect(() => {
-    if (useFallback || !ready || !playing || reduced || !interpOn) return;
-    const v = videoRef.current;
-    const g = ghostRef.current;
-    if (!v || !g) return;
-
-    let raf = 0;
-    let seekedTo = -1;
-    let slow = 0;
-    let last = performance.now();
-    g.muted = true;
-    g.pause();
-
-    const tick = () => {
-      const now = performance.now();
-      const dt = now - last;
-      last = now;
-      // Adaptive back-off: sustained long frames mean the blend costs more
-      // than the judder it hides.
-      if (dt > OVERLOAD_FRAME_MS) {
-        slow += 1;
-        if (slow > 24) {
-          g.style.opacity = "0";
-          setInterpOn(false);
-          return;
-        }
-      } else if (slow > 0) {
-        slow -= 1;
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && playing && !useFallback) {
+        ensureMutedAndPlay(videoRef.current, true);
       }
-
-      const plan = interpolationPlan(v.playbackRate || 1, SOURCE_FPS, SMOOTHING[smoothing]);
-      if (!plan.enabled || v.paused || !(v.duration > 0)) {
-        g.style.opacity = "0";
-        raf = requestAnimationFrame(tick);
-        return;
-      }
-
-      const t = v.currentTime;
-      const index = Math.floor(t / plan.frameStep);
-      const frac = t / plan.frameStep - index;
-      const next = ((index + 1) * plan.frameStep) % v.duration;
-      if (Math.abs(next - seekedTo) > plan.frameStep / 4 && !g.seeking) {
-        seekedTo = next;
-        try {
-          g.currentTime = next;
-        } catch {
-          /* seek races are harmless */
-        }
-      }
-      g.style.opacity = g.seeking ? "0" : String(blendCurve(frac) * plan.strength);
-      raf = requestAnimationFrame(tick);
     };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [playing, useFallback, ensureMutedAndPlay]);
 
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      if (g) g.style.opacity = "0";
-    };
-  }, [useFallback, ready, playing, reduced, interpOn, clip, retryKey, smoothing]);
-
-
-
-
-  // Drive the coaching clock off the actual video playhead, one read per frame.
-  // Static poses additionally park the playhead at the peak of the shape for
-  // their dwell time, so the trainer never pops out of a hold instantly.
+  // Drive the coaching clock off the actual video playhead.
   useEffect(() => {
     if (!playing) {
       holdCb.current?.(false, 0);
@@ -217,59 +156,13 @@ export function HeroStage({
     }
     let raf = 0;
     const start = performance.now();
-    /** Normal tempo for this movement (matches the playbackRate effect). */
-    const base = Math.min(4, Math.max(0.5, rate));
-    /** Timestamp (ms) the current hold ends, or 0 when not holding. */
-    let holdUntil = 0;
-    /** False until the playhead has rewound past the anchor again. */
-    let armed = true;
 
     const tick = () => {
-      const now = performance.now();
       const v = useFallback ? null : videoRef.current;
-      const live = Boolean(v && v.readyState >= 2 && v.duration > 0);
-
-      if (live && v && hold && hold.seconds > 0) {
-        const anchor = Math.min(0.95, Math.max(0, hold.at)) * v.duration;
-        // A hold is a *breathing* pause, not a frozen frame: the clip keeps
-        // creeping forward at a crawl so the body still subtly moves, then
-        // eases back to the movement's normal tempo.
-        const crawl = Math.max(0.08, base * 0.12);
-        if (holdUntil) {
-          if (now >= holdUntil) {
-            holdUntil = 0;
-            armed = false;
-            holdCb.current?.(false, 0);
-            v.playbackRate = base;
-            void v.play().catch(() => undefined);
-          } else {
-            const left = holdUntil - now;
-            // Ramp back up over the last 700ms so the exit is never abrupt.
-            const ease = left < 700 ? crawl + (base - crawl) * (1 - left / 700) : crawl;
-            if (Math.abs(v.playbackRate - ease) > 0.01) v.playbackRate = ease;
-            if (v.paused) void v.play().catch(() => undefined);
-            holdCb.current?.(true, Math.ceil(left / 1000));
-            phaseCb.current?.(hold.at, true);
-            raf = requestAnimationFrame(tick);
-            return;
-          }
-        } else if (armed && v.currentTime >= anchor) {
-          holdUntil = now + hold.seconds * 1000;
-          v.playbackRate = crawl;
-          holdCb.current?.(true, hold.seconds);
-          phaseCb.current?.(hold.at, true);
-          raf = requestAnimationFrame(tick);
-          return;
-        } else if (!armed && v.currentTime < anchor) {
-          armed = true;
-          if (Math.abs(v.playbackRate - base) > 0.01) v.playbackRate = base;
-        }
-      }
-
-      const usable = live && v && !v.paused;
-      const loop = usable && v ? v.duration : CLIP_LOOP_SECONDS / rate + (hold?.seconds ?? 0);
-      const t = usable && v ? v.currentTime : (now - start) / 1000;
-      phaseCb.current?.(((t % loop) + loop) % loop / loop, Boolean(usable));
+      const live = Boolean(v && v.readyState >= 2 && v.duration > 0 && !v.paused);
+      const loop = live && v ? v.duration : CLIP_LOOP_SECONDS / rate + (hold?.seconds ?? 0);
+      const t = live && v ? v.currentTime : (performance.now() - start) / 1000;
+      phaseCb.current?.((((t % loop) + loop) % loop) / loop, live);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -277,18 +170,13 @@ export function HeroStage({
       cancelAnimationFrame(raf);
       holdCb.current?.(false, 0);
     };
-  }, [playing, clip, ready, useFallback, rate, hold]);
+  }, [playing, clip, useFallback, rate, hold]);
 
-
-
-  const holdSeconds = hold?.seconds ?? 0;
-  const fallbackLoop = CLIP_LOOP_SECONDS / rate + holdSeconds;
+  const fallbackLoop = CLIP_LOOP_SECONDS / rate + (hold?.seconds ?? 0);
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black" aria-label={alt} role="img">
-      {/* Poster underlay — guarantees the hero is visible from frame zero.
-          In fallback mode it becomes the performer: a gentle rep-paced pulse
-          keeps the movement legible without any video decoding. */}
+      {/* Poster underlay — visible from frame zero until the video decodes */}
       <motion.img
         src={poster}
         alt=""
@@ -304,56 +192,44 @@ export function HeroStage({
             : { duration: 0.3 }
         }
         className="absolute inset-0 size-full object-contain object-center"
+        style={{ opacity: ready && !useFallback ? 0 : 1, transition: "opacity 220ms ease" }}
       />
 
       {!useFallback && (
-        <AnimatePresence mode="sync" initial={false}>
-          <motion.video
-            key={`${clip}-${retryKey}`}
-            ref={videoRef}
-            src={clip}
-            poster={poster}
-            muted
-            loop
-            playsInline
-            autoPlay
-            preload="auto"
-            onCanPlay={() => setReady(true)}
-            onError={() => setFailed(true)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              duration: reduced ? 0.2 : CLIP_TRANSITION_SECONDS,
-              ease: "easeInOut",
-            }}
-            className="absolute inset-0 size-full object-contain object-center"
-          />
-        </AnimatePresence>
-      )}
-
-      {/* Look-ahead layer for adaptive frame interpolation: holds the *next*
-          source frame and is cross-dissolved over the live video so slow
-          tempos read as continuous motion instead of repeated frames. */}
-      {!useFallback && interpOn && !reduced && (
         <video
-          key={`interp-${clip}-${retryKey}`}
-          ref={ghostRef}
+          key={`${clip}-${retryKey}`}
+          ref={videoRef}
           src={clip}
+          poster={poster}
           muted
+          loop
           playsInline
+          autoPlay
           preload="auto"
-          aria-hidden
-          tabIndex={-1}
-          style={{ opacity: 0 }}
-          className="pointer-events-none absolute inset-0 size-full object-contain object-center transition-none"
+          onLoadedData={(e) => {
+            setReady(true);
+            ensureMutedAndPlay(e.currentTarget, playing);
+          }}
+          onCanPlay={(e) => {
+            setReady(true);
+            ensureMutedAndPlay(e.currentTarget, playing);
+          }}
+          onPlaying={() => {
+            setReady(true);
+            setFailed(false);
+          }}
+          onError={() => {
+            setFailed(true);
+          }}
+          style={{
+            opacity: ready ? 1 : 0,
+            transition: reduced ? "opacity 120ms ease" : "opacity 250ms ease",
+          }}
+          className="absolute inset-0 size-full object-contain object-center"
         />
       )}
 
-
-
-      {/* Reduced-motion animation cue: a rep-paced tempo bar so the user still
-          has a rhythm to follow when the clip can't play. */}
+      {/* Tempo bar only in fallback mode */}
       {useFallback && playing && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/10">
           <motion.div
@@ -364,14 +240,14 @@ export function HeroStage({
         </div>
       )}
 
-      {/* Silently warm the next exercise so switching never buffers */}
-      {!useFallback && nextClip && (
+      {/* Hint browser to cache next clip lightly without grabbing a full hardware decoder */}
+      {!useFallback && nextClip && nextClip !== clip && (
         <video
           key={`pre-${nextClip}`}
           src={nextClip}
           muted
           playsInline
-          preload="auto"
+          preload="metadata"
           aria-hidden
           tabIndex={-1}
           className="pointer-events-none absolute size-px opacity-0"

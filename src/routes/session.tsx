@@ -168,10 +168,10 @@ function Session() {
 
 
 
-  /** Runtime health probe for the current clip URL (404 / network detection). */
-  const { health, detail, retry, attempt } = useClipHealth(exercise?.clip);
+  /** Runtime health probe kept only for retry counter/messaging when <video> fails. */
+  const { detail, retry, attempt } = useClipHealth(exercise?.clip);
   const [stageMode, setStageMode] = useState<StageMode>("loading");
-  const degraded = health === "unreachable" || stageMode === "fallback";
+  const degraded = stageMode === "fallback";
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => setDismissed(false), [exercise?.clip, attempt]);
 
@@ -631,12 +631,10 @@ function Session() {
         playing={isPreview ? true : playing}
         reduced={reduced}
         alt={`${hero.name} demonstrating ${exercise.name} — ${exercise.pose}`}
-        rate={clipRate(exercise.name, exercise.pose)}
+        rate={exercise.clip.startsWith("/videos/") ? 1 : clipRate(exercise.name, exercise.pose)}
         smoothing={smoothing}
         hold={stageHold}
         onHoldChange={onHoldChange}
-
-        forceFallback={health === "unreachable"}
         retryKey={attempt}
         onModeChange={setStageMode}
         onLoopPhase={handleLoopPhase}
@@ -684,7 +682,7 @@ function Session() {
                     }}
                     className="tap inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
                   >
-                    <RefreshCw className={cn("size-3.5", health === "checking" && "animate-spin")} />
+                    <RefreshCw className="size-3.5" />
                     Retry
                   </button>
                   <button

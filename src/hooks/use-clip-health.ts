@@ -30,11 +30,10 @@ export function useClipHealth(url: string | undefined) {
 
     const probe = async () => {
       try {
-        let res = await fetch(url, { method: "HEAD", cache: "no-store" });
+        let res = await fetch(url, { method: "HEAD" });
         if (res.status === 405 || res.status === 501) {
           res = await fetch(url, {
             method: "GET",
-            cache: "no-store",
             headers: { Range: "bytes=0-1" },
           });
         }
