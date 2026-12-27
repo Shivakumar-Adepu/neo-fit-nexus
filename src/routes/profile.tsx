@@ -31,13 +31,13 @@ import {
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "Profile — Flex" },
+      { title: "Profile — Genki" },
       {
         name: "description",
-        content: "Manage your Flex profile, subscription trial and app preferences.",
+        content: "Manage your Genki profile, subscription trial and app preferences.",
       },
-      { property: "og:title", content: "Profile — Flex" },
-      { property: "og:description", content: "Your Flex membership, trial status and settings." },
+      { property: "og:title", content: "Profile — Genki" },
+      { property: "og:description", content: "Your Genki membership, trial status and settings." },
     ],
   }),
   component: Profile,
@@ -84,8 +84,8 @@ function Profile() {
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Chip tone={isPaidMember ? "green" : "red"}>
                     {isPaidMember
-                      ? `Flex ${membership?.plan === "annual" ? "Annual" : "Monthly"}`
-                      : "Flex Pro Trial"}
+                      ? `Genki ${membership?.plan === "annual" ? "Annual" : "Monthly"}`
+                      : "Genki Pro Trial"}
                   </Chip>
                   <Chip>
                     {bookings.length} {bookings.length === 1 ? "session" : "sessions"}
@@ -185,7 +185,7 @@ function Profile() {
             variant="ghost"
             onClick={() => {
               void signOut().then(() => {
-                toast.success("Logged out of Flex.");
+                toast.success("Logged out of Genki.");
                 navigate({ to: "/welcome" });
               });
             }}
@@ -213,7 +213,7 @@ function Profile() {
               className="rounded-2xl"
               onClick={() => {
                 resetApp();
-                toast.success("Flex has been reset.");
+                toast.success("Genki has been reset.");
                 navigate({ to: "/onboarding" });
               }}
             >

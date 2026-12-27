@@ -24,13 +24,13 @@ import { searchAddress } from "@/lib/geocode";
 export const Route = createFileRoute("/payment")({
   head: () => ({
     meta: [
-      { title: "UPI Payment — Flex" },
+      { title: "UPI Payment — Genki" },
       {
         name: "description",
         content:
-          "Pay for your Flex doorstep session instantly with PhonePe, Google Pay, Paytm, BHIM or any UPI QR scan.",
+          "Pay for your Genki doorstep session instantly with PhonePe, Google Pay, Paytm, BHIM or any UPI QR scan.",
       },
-      { property: "og:title", content: "UPI Payment — Flex" },
+      { property: "og:title", content: "UPI Payment — Genki" },
       { property: "og:description", content: "Scan the QR or pay directly from your UPI app." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -49,7 +49,7 @@ function Payment() {
   const [utr, setUtr] = useState("");
 
   const ref = useMemo(() => `FLX${Date.now().toString().slice(-9)}`, []);
-  const note = draft ? `Flex ${WORKOUT_MAP[draft.workoutId]?.name ?? "session"}` : "Flex session";
+  const note = draft ? `Genki ${WORKOUT_MAP[draft.workoutId]?.name ?? "session"}` : "Genki session";
 
   useEffect(() => {
     const raw = window.sessionStorage.getItem("flex.draft");

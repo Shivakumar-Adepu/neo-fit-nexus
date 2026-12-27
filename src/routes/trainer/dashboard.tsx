@@ -50,13 +50,13 @@ import {
 export const Route = createFileRoute("/trainer/dashboard")({
   head: () => ({
     meta: [
-      { title: "Trainer Dashboard — Flex" },
+      { title: "Trainer Dashboard — Genki" },
       {
         name: "description",
         content:
-          "Live job feed for Flex trainers: accept doorstep bookings, control your availability and stream GPS location.",
+          "Live job feed for Genki trainers: accept doorstep bookings, control your availability and stream GPS location.",
       },
-      { property: "og:title", content: "Trainer Dashboard — Flex" },
+      { property: "og:title", content: "Trainer Dashboard — Genki" },
       { property: "og:description", content: "Manage availability, accept bookings and go live with GPS." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -132,7 +132,7 @@ function TrainerDashboard() {
         </span>
         <h1 className="font-display text-3xl uppercase">Trainer Sign-In Required</h1>
         <p className="max-w-xs text-sm text-muted-foreground">
-          Join as a Flex trainer to appear live for clients and manage incoming doorstep bookings.
+          Join as a Genki trainer to appear live for clients and manage incoming doorstep bookings.
         </p>
         <div className="flex w-full max-w-xs flex-col gap-3">
           <Link to="/signup/$role" params={{ role: "trainer" }}>

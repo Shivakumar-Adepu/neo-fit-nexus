@@ -15,13 +15,13 @@ const NearbyMap = lazy(() => import("@/components/flex/nearby-map"));
 export const Route = createFileRoute("/matching")({
   head: () => ({
     meta: [
-      { title: "Trainers Near You — Flex" },
+      { title: "Trainers Near You — Genki" },
       {
         name: "description",
         content:
-          "Browse real active Flex trainers who have joined and are available right now.",
+          "Browse real active Genki trainers who have joined and are available right now.",
       },
-      { property: "og:title", content: "Trainers Near You — Flex" },
+      { property: "og:title", content: "Trainers Near You — Genki" },
       { property: "og:description", content: "Live map of available doorstep trainers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

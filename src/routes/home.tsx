@@ -11,13 +11,13 @@ import { rankFor } from "@/lib/heroes";
 export const Route = createFileRoute("/home")({
   head: () => ({
     meta: [
-      { title: "Home — Flex Fitness" },
+      { title: "Home — Genki" },
       {
         name: "description",
         content:
           "Choose doorstep training with a certified human coach or Hero Mode — cinematic AI superhero workouts.",
       },
-      { property: "og:title", content: "Home — Flex Fitness" },
+      { property: "og:title", content: "Home — Genki" },
       {
         property: "og:description",
         content: "Doorstep trainers or AI superhero missions — start your session in seconds.",
@@ -48,7 +48,7 @@ function HomeScreen() {
                 Welcome back
               </p>
               <h1 className="mt-2 font-display text-4xl leading-none uppercase">
-                {firstName}, time to <span className="text-grad">flex</span>
+                {firstName}, time for <span className="text-grad">genki</span>
               </h1>
               <p className="mt-3 max-w-[18rem] text-sm text-muted-foreground">
                 Your body keeps score. Pick a path below and put in the work today.

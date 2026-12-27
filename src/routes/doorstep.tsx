@@ -41,13 +41,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/doorstep")({
   head: () => ({
     meta: [
-      { title: "Book a Doorstep Trainer — Flex" },
+      { title: "Book a Doorstep Trainer — Genki" },
       {
         name: "description",
         content:
-          "Pick your workout, duration, trainer and time slot. Certified Flex trainers come to your home.",
+          "Pick your workout, duration, trainer and time slot. Certified Genki trainers come to your home.",
       },
-      { property: "og:title", content: "Book a Doorstep Trainer — Flex" },
+      { property: "og:title", content: "Book a Doorstep Trainer — Genki" },
       {
         property: "og:description",
         content: "An eight-step booking flow for certified trainers at your door.",

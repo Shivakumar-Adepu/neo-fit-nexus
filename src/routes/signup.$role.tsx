@@ -12,14 +12,14 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/signup/$role")({
   head: () => ({
     meta: [
-      { title: "Create Your Flex Account" },
+      { title: "Create Your Genki Account" },
       {
         name: "description",
         content:
-          "Sign up to Flex as a trainer to accept doorstep jobs, or as a trainee to book coaches and train with AI superheroes.",
+          "Sign up to Genki as a trainer to accept doorstep jobs, or as a trainee to book coaches and train with AI workouts.",
       },
-      { property: "og:title", content: "Create Your Flex Account" },
-      { property: "og:description", content: "Join Flex in under a minute — trainer or trainee." },
+      { property: "og:title", content: "Create Your Genki Account" },
+      { property: "og:description", content: "Join Genki in under a minute — trainer or trainee." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -82,7 +82,7 @@ function SignUp() {
       <Screen className="flex flex-col items-center justify-center gap-4 text-center">
         <h1 className="font-display text-3xl uppercase">Unknown account type</h1>
         <p className="max-w-xs text-sm text-muted-foreground">
-          Choose whether you want to join Flex as a trainer or a trainee.
+          Choose whether you want to join Genki as a trainer or a trainee.
         </p>
         <Link to="/welcome" className="w-full max-w-xs">
           <FlexButton>Back to welcome</FlexButton>
@@ -142,7 +142,7 @@ function SignUp() {
     toast.success(
       role === "trainer"
         ? "You're live & available! Clients can now see and book you."
-        : `Welcome to Flex, ${name.trim().split(" ")[0]}!`,
+        : `Welcome to Genki, ${name.trim().split(" ")[0]}!`,
     );
     navigate({ to: role === "trainer" ? "/trainer/dashboard" : "/home" });
   }
@@ -182,7 +182,7 @@ function SignUp() {
             {role === "trainer" ? "Trainer sign-up" : "Trainee sign-up"}
           </p>
           <h1 className="font-display text-2xl uppercase">
-            {role === "trainer" ? "Tell us what you coach" : "Your Flex profile"}
+            {role === "trainer" ? "Tell us what you coach" : "Your Genki profile"}
           </h1>
         </div>
         <span className="ml-auto grid size-11 place-items-center rounded-2xl grad-red">
@@ -413,7 +413,7 @@ function SignUp() {
       </form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Already on Flex?{" "}
+        Already on Genki?{" "}
         <Link to="/login" className="font-bold text-crimson">
           Log in
         </Link>

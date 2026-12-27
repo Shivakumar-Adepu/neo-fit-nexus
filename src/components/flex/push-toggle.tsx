@@ -23,7 +23,7 @@ export function PushToggle({ className = "" }: { className?: string }) {
   const onClick = async () => {
     haptic(10);
     if (status === "open-in-new-tab") {
-      toast.info("Open Flex in its own tab", {
+      toast.info("Open Genki in its own tab", {
         description: "Background alerts can't be switched on inside the preview frame.",
       });
       return;

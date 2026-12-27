@@ -268,7 +268,7 @@ export async function signIn(
     const fallback: Session = {
       accountId: data.user.id,
       role: "trainee",
-      name: cleanEmail.split("@")[0] || "Flex User",
+      name: cleanEmail.split("@")[0] || "Genki User",
       email: cleanEmail,
       demo: false,
     };

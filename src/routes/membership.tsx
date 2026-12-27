@@ -10,13 +10,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/membership")({
   head: () => ({
     meta: [
-      { title: "Flex Membership — Unlimited Online Training" },
+      { title: "Genki Membership — Unlimited Online Training" },
       {
         name: "description",
         content:
           "One membership, unlimited online workouts. ₹300 per month or ₹3,500 per year for every workout type and every trainer avatar.",
       },
-      { property: "og:title", content: "Flex Membership — Unlimited Online Training" },
+      { property: "og:title", content: "Genki Membership — Unlimited Online Training" },
       {
         property: "og:description",
         content: "Unlimited AI trainer-led online workouts. No per-workout charges.",

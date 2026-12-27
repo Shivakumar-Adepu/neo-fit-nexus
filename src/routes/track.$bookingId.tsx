@@ -26,13 +26,13 @@ const LiveMap = lazy(() => import("@/components/flex/live-map"));
 export const Route = createFileRoute("/track/$bookingId")({
   head: () => ({
     meta: [
-      { title: "Live Trainer Tracking — Flex" },
+      { title: "Live Trainer Tracking — Genki" },
       {
         name: "description",
         content:
-          "Watch your Flex trainer move toward your door in real time with live ETA, distance and one-tap calling.",
+          "Watch your Genki trainer move toward your door in real time with live ETA, distance and one-tap calling.",
       },
-      { property: "og:title", content: "Live Trainer Tracking — Flex" },
+      { property: "og:title", content: "Live Trainer Tracking — Genki" },
       { property: "og:description", content: "Rapido-style live tracking for doorstep training." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

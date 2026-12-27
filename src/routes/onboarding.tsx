@@ -11,15 +11,15 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/onboarding")({
   head: () => ({
     meta: [
-      { title: "Get Started — Flex" },
+      { title: "Get Started — Genki" },
       {
         name: "description",
-        content: "Tell Flex your name and preferences to personalise trainers and workouts.",
+        content: "Tell Genki your name and preferences to personalise trainers and workouts.",
       },
-      { property: "og:title", content: "Get Started — Flex" },
+      { property: "og:title", content: "Get Started — Genki" },
       {
         property: "og:description",
-        content: "Personalise your Flex fitness experience in two taps.",
+        content: "Personalise your Genki fitness experience in two taps.",
       },
     ],
   }),
@@ -45,7 +45,7 @@ function Onboarding() {
       return;
     }
     saveUser({ name: name.trim(), gender: gender!, joinedAt: new Date().toISOString() });
-    toast.success(`Welcome to Flex, ${name.trim().split(" ")[0]}!`);
+    toast.success(`Welcome to Genki, ${name.trim().split(" ")[0]}!`);
     navigate({ to: "/home" });
   }
 
@@ -60,7 +60,7 @@ function Onboarding() {
           <Sparkles className="size-3" /> Step 1 of 1
         </span>
         <h1 className="mt-4 font-display text-4xl leading-none uppercase">
-          Let&apos;s build your <span className="text-grad">Flex</span> profile
+          Let&apos;s build your <span className="text-grad">Genki</span> profile
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Two quick answers and we&apos;ll match you with the right coaches.

@@ -27,15 +27,15 @@ import { inr, useFlex, type Booking } from "@/lib/flex-store";
 export const Route = createFileRoute("/bookings")({
   head: () => ({
     meta: [
-      { title: "My Bookings — Flex" },
+      { title: "My Bookings — Genki" },
       {
         name: "description",
-        content: "Track upcoming and completed doorstep training sessions on your Flex timeline.",
+        content: "Track upcoming and completed doorstep training sessions on your Genki timeline.",
       },
-      { property: "og:title", content: "My Bookings — Flex" },
+      { property: "og:title", content: "My Bookings — Genki" },
       {
         property: "og:description",
-        content: "Your Flex training timeline: trainers, dates, status and pricing.",
+        content: "Your Genki training timeline: trainers, dates, status and pricing.",
       },
     ],
   }),

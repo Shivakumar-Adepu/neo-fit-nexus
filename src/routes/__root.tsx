@@ -83,11 +83,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
-      { title: "Flex — AI Fitness & Doorstep Trainers" },
+      { title: "Genki — AI Fitness & Doorstep Trainers" },
       {
         name: "description",
         content:
-          "Flex brings certified trainers to your doorstep and AI-guided workouts to your screen. Book in seconds, train anywhere.",
+          "Genki brings certified trainers to your doorstep and AI-guided workouts to your screen. Book in seconds, train anywhere.",
       },
       { name: "theme-color", content: "#070707" },
       { property: "og:type", content: "website" },

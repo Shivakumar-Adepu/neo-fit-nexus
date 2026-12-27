@@ -9,16 +9,16 @@ import { haptic, HAPTIC } from "@/lib/haptics";
 export const Route = createFileRoute("/welcome")({
   head: () => ({
     meta: [
-      { title: "Trainer or Trainee — Join Flex" },
+      { title: "Trainer or Trainee — Join Genki" },
       {
         name: "description",
         content:
-          "Choose how you use Flex: coach clients as a certified trainer, or train with doorstep coaches and AI superheroes as a trainee.",
+          "Choose how you use Genki: coach clients as a certified trainer, or train with doorstep coaches and AI workouts as a trainee.",
       },
-      { property: "og:title", content: "Trainer or Trainee — Join Flex" },
+      { property: "og:title", content: "Trainer or Trainee — Join Genki" },
       {
         property: "og:description",
-        content: "Pick your side of Flex — coach clients, or get coached. Demo mode needs no login.",
+        content: "Pick your side of Genki — coach clients, or get coached. Demo mode needs no login.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -59,7 +59,7 @@ function Welcome() {
   function demo(role: Role) {
     haptic(HAPTIC.select);
     startDemo(role);
-    toast.success(`Beta mode on — exploring Flex as a ${role}. No login needed.`);
+    toast.success(`Beta mode on — exploring Genki as a ${role}. No login needed.`);
     navigate({ to: homeFor(role) });
   }
 
@@ -67,10 +67,10 @@ function Welcome() {
     <Screen>
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <span className="inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-[11px] font-bold tracking-[0.2em] text-crimson uppercase">
-          Welcome to Flex
+          Welcome to Genki
         </span>
         <h1 className="mt-4 font-display text-4xl leading-none uppercase">
-          How will you <span className="text-grad">Flex</span>?
+          How will you <span className="text-grad">Genki</span>?
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Pick your side. You can switch any time from your profile.

@@ -10,13 +10,13 @@ import { haptic, HAPTIC } from "@/lib/haptics";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Log In — Flex" },
+      { title: "Log In — Genki" },
       {
         name: "description",
-        content: "Log in to Flex to manage doorstep bookings, trainer jobs and AI superhero workouts.",
+        content: "Log in to Genki to manage doorstep bookings, trainer jobs and AI workouts.",
       },
-      { property: "og:title", content: "Log In — Flex" },
-      { property: "og:description", content: "Access your Flex trainer or trainee account." },
+      { property: "og:title", content: "Log In — Genki" },
+      { property: "og:description", content: "Access your Genki trainer or trainee account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -57,7 +57,7 @@ function Login() {
           <LogIn className="size-3" /> Log in
         </span>
         <h1 className="mt-4 font-display text-4xl leading-none uppercase">
-          Welcome back to <span className="text-grad">Flex</span>
+          Welcome back to <span className="text-grad">Genki</span>
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Trainer or trainee — one login, the right dashboard.

@@ -31,13 +31,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/online")({
   head: () => ({
     meta: [
-      { title: "Online Training — AI Trainer Avatars | Flex" },
+      { title: "Online Training — AI Trainer Avatars | Genki" },
       {
         name: "description",
         content:
-          "Pick a workout type, a duration and one of four AI trainer avatars. Bed Workout and Strength Workout — unlimited with a Flex membership.",
+          "Pick a workout type, a duration and one of four AI trainer avatars. Bed Workout and Strength Workout — unlimited with a Genki membership.",
       },
-      { property: "og:title", content: "Online Training — AI Trainer Avatars | Flex" },
+      { property: "og:title", content: "Online Training — AI Trainer Avatars | Genki" },
       {
         property: "og:description",
         content: "Bed Workout and Strength Workout with four trainer avatars and voice-controlled sessions.",

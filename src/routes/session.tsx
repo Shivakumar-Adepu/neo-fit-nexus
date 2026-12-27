@@ -67,13 +67,13 @@ import { crossedAnchor, cuePlan } from "@/lib/voice-sync";
 export const Route = createFileRoute("/session")({
   head: () => ({
     meta: [
-      { title: "Mission Live — Train With Your Superhero | Flex" },
+      { title: "Workout Live — Train With Your AI Coach | Genki" },
       {
         name: "description",
         content:
           "Your AI superhero stays on screen and demonstrates every single exercise, with synced voice coaching, XP and mission badges.",
       },
-      { property: "og:title", content: "Mission Live — Train With Your Superhero | Flex" },
+      { property: "og:title", content: "Workout Live — Train With Your AI Coach | Genki" },
       {
         property: "og:description",
         content: "A visual workout player: watch your hero perform every move, rep for rep.",

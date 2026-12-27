@@ -13,13 +13,13 @@ import { UPI_ID, UPI_PAYEE } from "@/lib/dispatch";
 export const Route = createFileRoute("/receipt/$bookingId")({
   head: () => ({
     meta: [
-      { title: "Payment Receipt — Flex" },
+      { title: "Payment Receipt — Genki" },
       {
         name: "description",
         content:
-          "Your Flex doorstep session receipt: amount paid, UPI transaction ID, trainer, slot and address details.",
+          "Your Genki doorstep session receipt: amount paid, UPI transaction ID, trainer, slot and address details.",
       },
-      { property: "og:title", content: "Payment Receipt — Flex" },
+      { property: "og:title", content: "Payment Receipt — Genki" },
       { property: "og:description", content: "Amount paid, UPI Txn ID and full booking details." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -80,9 +80,9 @@ function Receipt() {
 
   const share = async () => {
     haptic();
-    const text = `Flex booking receipt\nAmount: ${inr(booking.total)}\nUPI Txn ID: ${txn}\nSession: ${workout?.name ?? "Session"} with ${trainerName}\nWhen: ${booking.date} at ${booking.time}`;
+    const text = `Genki booking receipt\nAmount: ${inr(booking.total)}\nUPI Txn ID: ${txn}\nSession: ${workout?.name ?? "Session"} with ${trainerName}\nWhen: ${booking.date} at ${booking.time}`;
     try {
-      if (navigator.share) await navigator.share({ title: "Flex receipt", text });
+      if (navigator.share) await navigator.share({ title: "Genki receipt", text });
       else {
         await navigator.clipboard?.writeText(text);
         toast.success("Receipt copied to clipboard");
